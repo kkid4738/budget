@@ -55,6 +55,7 @@
       <!-- Actions -->
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="openShareModalBtn" type="button" title="부부 공유 · 클라우드 동기화" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+          <span id="cloudHeaderDot" class="hidden w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
           <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i>
           <span class="hidden md:inline">공유·동기화</span>
         </button>
@@ -696,7 +697,17 @@
             <p class="text-xs font-bold text-indigo-950">실시간 클라우드 동기화 (Supabase 연동)</p>
             <span id="cloudStatusBadge" class="px-2 py-0.5 text-[10px] font-semibold bg-white text-slate-600 rounded-md border border-slate-200">미설정</span>
           </div>
-          <p class="text-[11px] text-indigo-900/80 leading-relaxed">무료 Supabase 프로젝트의 URL과 Anon Key, 방 ID를 입력하면 두 기기에서 실시간으로 데이터를 올리고 내려받을 수 있습니다.</p>
+          <p class="text-[11px] text-indigo-900/80 leading-relaxed">URL·Anon Key·방 ID를 양쪽 폰에 한 번만 저장해 두면, <strong>내역을 추가/수정할 때마다 자동 업로드</strong>되고 <strong>앱을 열 때마다 자동으로 최신 내역을 받아옵니다.</strong></p>
+          <details class="text-[11px] text-indigo-900/90 bg-white/80 rounded-lg p-2 border border-indigo-200/70">
+            <summary class="font-semibold cursor-pointer">처음 설정 시 Supabase SQL Editor에 1회 실행할 코드 보기</summary>
+            <pre id="supabaseSqlCode" class="mt-1.5 p-2 bg-slate-900 text-slate-100 rounded text-[10px] overflow-x-auto select-all">create table if not exists household_sync (
+  id text primary key,
+  payload jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table household_sync disable row level security;</pre>
+            <button id="copySupabaseSqlBtn" type="button" class="mt-1.5 px-2.5 py-1 text-[10px] font-semibold bg-indigo-100 text-indigo-800 rounded hover:bg-indigo-200 transition">SQL 복사</button>
+          </details>
           <div class="space-y-1.5">
             <input id="cloudUrlInput" type="url" placeholder="Supabase URL (https://xxx.supabase.co)" class="w-full px-3 py-1.5 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <input id="cloudKeyInput" type="text" placeholder="Supabase Anon Public Key" class="w-full px-3 py-1.5 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -803,6 +814,7 @@
       const SINKING_KEY = 'smart_household_budget_sinking_v3';
       const AUTO_RULES_KEY = 'smart_household_budget_autorules_v3';
       const CLOUD_CONFIG_KEY = 'smart_household_budget_cloud_v3';
+      const DELETED_IDS_KEY = 'smart_household_budget_deleted_v4';
 
       const TODAY_YEAR = 2026;
       const TODAY_MONTH = 12;
@@ -937,6 +949,7 @@
         sinkingFunds: JSON.parse(JSON.stringify(DEFAULT_SINKING_FUNDS)),
         autoRules: JSON.parse(JSON.stringify(DEFAULT_AUTO_RULES)),
         cloudConfig: { url: '', key: '', room: '' },
+        deletedIds: [],
         monthlyBudget: 1500000,
         formType: 'expense',
         formWho: 'me',
@@ -1002,6 +1015,8 @@
             if (Array.isArray(p)) state.autoRules = p;
           }
 
+          const savedDel = localStorage.getItem(DELETED_IDS_KEY);
+          if (savedDel) { const p = JSON.parse(savedDel); if (Array.isArray(p)) state.deletedIds = p; }
           const savedCloud = localStorage.getItem(CLOUD_CONFIG_KEY);
           if (savedCloud) {
             const p = JSON.parse(savedCloud);
@@ -1014,16 +1029,55 @@
         }
       }
 
-      function saveTransactions() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions)); } catch (e) {} }
-      function saveBudget() { try { localStorage.setItem(BUDGET_KEY, String(state.monthlyBudget)); } catch (e) {} }
-      function saveRecurringRules() { try { localStorage.setItem(RECURRING_KEY, JSON.stringify(state.recurringRules)); } catch (e) {} }
-      function saveCategoryBudgets() { try { localStorage.setItem(CAT_BUDGET_KEY, JSON.stringify(state.categoryBudgets)); } catch (e) {} }
-      function saveCategories() { try { localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(state.categories)); } catch (e) {} }
-      function saveCards() { try { localStorage.setItem(CARDS_KEY, JSON.stringify(state.cards)); } catch (e) {} }
-      function saveMembers() { try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(state.members)); } catch (e) {} }
-      function saveSinkingFunds() { try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {} }
-      function saveAutoRules() { try { localStorage.setItem(AUTO_RULES_KEY, JSON.stringify(state.autoRules)); } catch (e) {} }
-      function saveCloudConfig() { try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(state.cloudConfig)); } catch (e) {} }
+      let autoPushTimer = null;
+      let isSyncingFromCloud = false;
+
+      function isCloudConfigured() {
+        const { url, key, room } = state.cloudConfig || {};
+        return Boolean(url && key && room && url.startsWith('https://'));
+      }
+
+      function updateCloudHeaderIndicator(syncing) {
+        const dot = document.getElementById('cloudHeaderDot');
+        if (!dot) return;
+        if (!isCloudConfigured()) {
+          dot.classList.add('hidden');
+          return;
+        }
+        dot.classList.remove('hidden');
+        dot.className = syncing
+          ? 'w-2 h-2 rounded-full bg-indigo-500 animate-pulse shrink-0'
+          : 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+      }
+
+      function markDeletedId(id) {
+        if (!id) return;
+        if (!state.deletedIds.includes(id)) {
+          state.deletedIds.push(id);
+          if (state.deletedIds.length > 250) state.deletedIds = state.deletedIds.slice(-250);
+          try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(state.deletedIds)); } catch (e) {}
+        }
+      }
+
+      function scheduleAutoCloudPush() {
+        if (isSyncingFromCloud || !isCloudConfigured()) return;
+        clearTimeout(autoPushTimer);
+        updateCloudHeaderIndicator(true);
+        autoPushTimer = setTimeout(() => {
+          cloudPush(true);
+        }, 450);
+      }
+
+      function saveTransactions() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveBudget() { try { localStorage.setItem(BUDGET_KEY, String(state.monthlyBudget)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveRecurringRules() { try { localStorage.setItem(RECURRING_KEY, JSON.stringify(state.recurringRules)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveCategoryBudgets() { try { localStorage.setItem(CAT_BUDGET_KEY, JSON.stringify(state.categoryBudgets)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveCategories() { try { localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(state.categories)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveCards() { try { localStorage.setItem(CARDS_KEY, JSON.stringify(state.cards)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveMembers() { try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(state.members)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveSinkingFunds() { try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveAutoRules() { try { localStorage.setItem(AUTO_RULES_KEY, JSON.stringify(state.autoRules)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveCloudConfig() { try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(state.cloudConfig)); } catch (e) {} updateCloudHeaderIndicator(false); }
 
       // Helpers
       function formatKRW(num) {
@@ -2121,10 +2175,12 @@
       // Share & Cloud Helpers
       function buildSharePayloadObj() {
         return {
-          version: 3,
+          version: 4,
           exportedAt: new Date().toISOString(),
           transactions: state.transactions,
           recurringRules: state.recurringRules,
+          deletedIds: state.deletedIds,
+          monthlyBudget: state.monthlyBudget,
           categoryBudgets: state.categoryBudgets,
           sinkingFunds: state.sinkingFunds,
           autoRules: state.autoRules,
@@ -2133,26 +2189,40 @@
         };
       }
 
-      function mergeSharedObj(data) {
+      function mergeSharedObj(data, silent) {
         if (!data || !Array.isArray(data.transactions)) {
-          showToast('올바른 가계부 공유 데이터가 아닙니다.');
-          return;
+          if (!silent) showToast('올바른 가계부 공유 데이터가 아닙니다.');
+          return { changed: false };
         }
+        isSyncingFromCloud = true;
         let addedTx = 0;
+        let addedRec = 0;
+
+        if (Array.isArray(data.deletedIds)) {
+          const delSet = new Set(state.deletedIds);
+          data.deletedIds.forEach(id => { if (id) delSet.add(id); });
+          state.deletedIds = Array.from(delSet).slice(-250);
+          try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(state.deletedIds)); } catch (e) {}
+        }
+        const deletedSet = new Set(state.deletedIds);
+
+        const beforeTxLen = state.transactions.length;
+        state.transactions = state.transactions.filter(t => !deletedSet.has(t.id));
         const existingTxIds = new Set(state.transactions.map(t => t.id));
         data.transactions.forEach(t => {
-          if (t && t.id && !existingTxIds.has(t.id)) {
+          if (t && t.id && !deletedSet.has(t.id) && !existingTxIds.has(t.id)) {
             state.transactions.push(t);
             existingTxIds.add(t.id);
             addedTx++;
           }
         });
 
-        let addedRec = 0;
+        const beforeRecLen = state.recurringRules.length;
         if (Array.isArray(data.recurringRules)) {
+          state.recurringRules = state.recurringRules.filter(r => !deletedSet.has(r.id));
           const existingRecIds = new Set(state.recurringRules.map(r => r.id));
           data.recurringRules.forEach(r => {
-            if (r && r.id && !existingRecIds.has(r.id)) {
+            if (r && r.id && !deletedSet.has(r.id) && !existingRecIds.has(r.id)) {
               state.recurringRules.push(r);
               existingRecIds.add(r.id);
               addedRec++;
@@ -2163,26 +2233,46 @@
         if (Array.isArray(data.sinkingFunds)) {
           const existingSf = new Set(state.sinkingFunds.map(s => s.id));
           data.sinkingFunds.forEach(s => { if (s && s.id && !existingSf.has(s.id)) state.sinkingFunds.push(s); });
-          saveSinkingFunds();
+          try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {}
         }
 
-        saveTransactions();
-        saveRecurringRules();
-        renderAll();
-        showToast(`병합 완료: 거래 ${addedTx}건, 반복 ${addedRec}건이 추가되었습니다.`);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions)); } catch (e) {}
+        try { localStorage.setItem(RECURRING_KEY, JSON.stringify(state.recurringRules)); } catch (e) {}
+        isSyncingFromCloud = false;
+
+        const changed = addedTx > 0 || addedRec > 0 || state.transactions.length !== beforeTxLen || state.recurringRules.length !== beforeRecLen;
+        if (changed || !silent) renderAll();
+        if (!silent) showToast(`병합 완료: 거래 ${addedTx}건, 반복 ${addedRec}건이 추가되었습니다.`);
+        return { changed, addedTx, addedRec };
       }
 
-      async function cloudPush() {
+      async function cloudPush(silent) {
         const { url, key, room } = state.cloudConfig;
         const errEl = document.getElementById('cloudErrorText');
-        errEl.classList.add('hidden');
-        if (!url || !key || !room || !url.startsWith('https://')) {
-          errEl.textContent = 'https:// 로 시작하는 Supabase URL, Anon Key, 방 ID를 모두 입력해주세요.';
-          errEl.classList.remove('hidden');
+        if (!silent && errEl) errEl.classList.add('hidden');
+        if (!isCloudConfigured()) {
+          if (!silent && errEl) {
+            errEl.textContent = 'https:// 로 시작하는 Supabase URL, Anon Key, 방 ID를 모두 입력해주세요.';
+            errEl.classList.remove('hidden');
+          }
           return;
         }
+        updateCloudHeaderIndicator(true);
         try {
           const cleanUrl = url.replace(/\/$/, '');
+          // Pull latest first so partner's recent items are merged before pushing
+          try {
+            const pullRes = await fetch(`${cleanUrl}/rest/v1/household_sync?id=eq.${encodeURIComponent(room)}&select=payload`, {
+              headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
+            });
+            if (pullRes.ok) {
+              const rows = await pullRes.json();
+              if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+                mergeSharedObj(rows[0].payload, true);
+              }
+            }
+          } catch (e) {}
+
           const res = await fetch(`${cleanUrl}/rest/v1/household_sync`, {
             method: 'POST',
             headers: {
@@ -2194,22 +2284,29 @@
             body: JSON.stringify({ id: room, payload: buildSharePayloadObj(), updated_at: new Date().toISOString() })
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          showToast('클라우드에 가계부를 업로드했습니다.');
+          if (!silent) showToast('클라우드에 가계부를 업로드했습니다.');
         } catch (err) {
-          errEl.textContent = `동기화 실패 (${err.message}). Supabase 테이블(household_sync) 및 RLS 권한을 확인하세요.`;
-          errEl.classList.remove('hidden');
+          if (!silent && errEl) {
+            errEl.textContent = `동기화 실패 (${err.message}). Supabase 테이블(household_sync) 및 RLS 권한을 확인하세요.`;
+            errEl.classList.remove('hidden');
+          }
+        } finally {
+          updateCloudHeaderIndicator(false);
         }
       }
 
-      async function cloudPull() {
+      async function cloudPull(silent) {
         const { url, key, room } = state.cloudConfig;
         const errEl = document.getElementById('cloudErrorText');
-        errEl.classList.add('hidden');
-        if (!url || !key || !room || !url.startsWith('https://')) {
-          errEl.textContent = 'https:// 로 시작하는 Supabase URL, Anon Key, 방 ID를 모두 입력해주세요.';
-          errEl.classList.remove('hidden');
+        if (!silent && errEl) errEl.classList.add('hidden');
+        if (!isCloudConfigured()) {
+          if (!silent && errEl) {
+            errEl.textContent = 'https:// 로 시작하는 Supabase URL, Anon Key, 방 ID를 모두 입력해주세요.';
+            errEl.classList.remove('hidden');
+          }
           return;
         }
+        updateCloudHeaderIndicator(true);
         try {
           const cleanUrl = url.replace(/\/$/, '');
           const res = await fetch(`${cleanUrl}/rest/v1/household_sync?id=eq.${encodeURIComponent(room)}&select=payload`, {
@@ -2218,13 +2315,20 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const rows = await res.json();
           if (!Array.isArray(rows) || rows.length === 0 || !rows[0].payload) {
-            showToast('클라우드에 저장된 데이터가 아직 없습니다.');
+            if (!silent) showToast('클라우드에 저장된 데이터가 아직 없습니다.');
             return;
           }
-          mergeSharedObj(rows[0].payload);
+          const result = mergeSharedObj(rows[0].payload, silent);
+          if (silent && result.changed) {
+            showToast(`클라우드 자동 동기화 완료 (+${result.addedTx}건)`);
+          }
         } catch (err) {
-          errEl.textContent = `불러오기 실패 (${err.message}). URL과 Key를 확인하세요.`;
-          errEl.classList.remove('hidden');
+          if (!silent && errEl) {
+            errEl.textContent = `불러오기 실패 (${err.message}). URL과 Key를 확인하세요.`;
+            errEl.classList.remove('hidden');
+          }
+        } finally {
+          updateCloudHeaderIndicator(false);
         }
       }
 
@@ -2444,7 +2548,7 @@
 
           if (state.formRepeatType === 'single') {
             if (ruleId) {
-              state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId);
+              markDeletedId(ruleId); state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId);
               saveRecurringRules();
             }
             if (id) {
@@ -2483,7 +2587,7 @@
               return;
             }
             if (id) {
-              state.transactions = state.transactions.filter(t => t.id !== id);
+              markDeletedId(id); state.transactions = state.transactions.filter(t => t.id !== id);
               saveTransactions();
             }
             const newRule = {
@@ -2530,7 +2634,7 @@
               if (rule.repeatType === 'subscription') {
                 openConfirm('반복 종료/삭제', `'${rule.memo}' 정기 반복을 이번 달(${monthKey})부터 종료할까요?`, () => {
                   const prevMonth = addMonthsToKey(monthKey, -1);
-                  if (prevMonth < rule.startMonth) state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId);
+                  if (prevMonth < rule.startMonth) { markDeletedId(ruleId); state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId); }
                   else rule.endMonth = prevMonth;
                   saveRecurringRules();
                   renderAll();
@@ -2538,7 +2642,7 @@
                 });
               } else {
                 openConfirm('할부/반복 삭제', `'${rule.memo}' 반복 내역 전체를 삭제할까요?`, () => {
-                  state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId);
+                  markDeletedId(ruleId); state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId);
                   saveRecurringRules();
                   renderAll();
                   showToast('반복 내역이 삭제되었습니다.');
@@ -2553,7 +2657,7 @@
           if (action === 'edit') openTxModal(tx, null);
           else if (action === 'delete') {
             openConfirm('내역 삭제', `'${tx.memo}' (${formatKRW(tx.amount)}) 내역을 삭제할까요?`, () => {
-              state.transactions = state.transactions.filter(t => t.id !== id);
+              markDeletedId(id); state.transactions = state.transactions.filter(t => t.id !== id);
               saveTransactions();
               renderAll();
               showToast('내역이 삭제되었습니다.');
@@ -2581,7 +2685,7 @@
             });
           } else if (action === 'delete') {
             openConfirm('반복 내역 삭제', `'${rule.memo}' 항목을 모든 월에서 완전히 삭제할까요?`, () => {
-              state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId);
+              markDeletedId(ruleId); state.recurringRules = state.recurringRules.filter(r => r.id !== ruleId);
               saveRecurringRules();
               renderAll();
               showToast('반복 내역이 삭제되었습니다.');
@@ -2855,10 +2959,17 @@
           };
           saveCloudConfig();
           document.getElementById('cloudStatusBadge').textContent = (state.cloudConfig.url && state.cloudConfig.key && state.cloudConfig.room) ? '설정됨' : '미설정';
-          showToast('클라우드 동기화 설정이 저장되었습니다.');
+          showToast('자동 동기화 설정이 저장되었습니다.');
+          if (isCloudConfigured()) cloudPull(true);
         });
-        document.getElementById('cloudPushBtn').addEventListener('click', cloudPush);
-        document.getElementById('cloudPullBtn').addEventListener('click', cloudPull);
+        document.getElementById('cloudPushBtn').addEventListener('click', () => cloudPush(false));
+        document.getElementById('cloudPullBtn').addEventListener('click', () => cloudPull(false));
+        document.getElementById('copySupabaseSqlBtn').addEventListener('click', () => {
+          copyTextSafe(document.getElementById('supabaseSqlCode').textContent).then(() => showToast('Supabase SQL 코드가 복사되었습니다.'));
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && isCloudConfigured()) cloudPull(true);
+        });
 
         document.getElementById('copyShareDataBtn').addEventListener('click', () => {
           copyTextSafe(JSON.stringify(buildSharePayloadObj())).then(() => showToast('공유 데이터가 클립보드에 복사되었습니다.'));
@@ -2982,6 +3093,8 @@
       bindEvents();
       handleUrlShortcutParams();
       renderAll();
+      updateCloudHeaderIndicator(false);
+      if (isCloudConfigured()) cloudPull(true);
     })();
   </script>
 </body>
