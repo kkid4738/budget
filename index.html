@@ -9,65 +9,72 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%234f46e5'/%3E%3Cpath d='M48 64h84a12 12 0 0 1 12 12v44a12 12 0 0 1-12 12H48a12 12 0 0 1-12-12V76a12 12 0 0 1 12-12z' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Ccircle cx='122' cy='98' r='7' fill='%23ffffff'/%3E%3C/svg%3E" />
   <title>스마트 가계부</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
-      background-color: #f8fafc;
+      font-family: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at 15% 0%, #eef2ff 0%, #f5f7fb 42%, #f1f5f9 100%);
       color: #0f172a;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 4px 24px -6px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900 pb-10">
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900 pb-14">
 
   <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+  <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-xl border-b border-slate-200/70">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="wallet" class="w-5 h-5"></i>
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/25">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
         </div>
         <div class="truncate hidden sm:block">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">스마트 가계부</h1>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">스마트 가계부</h1>
         </div>
       </div>
 
       <!-- Month Selector -->
-      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
-        <button id="prevMonthBtn" type="button" aria-label="이전 달" class="p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-600 transition">
+      <div class="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/60 shrink-0">
+        <button id="prevMonthBtn" type="button" aria-label="이전 달" class="p-1.5 rounded-xl hover:bg-white hover:shadow-sm text-slate-600 transition">
           <i data-lucide="chevron-left" class="w-4 h-4"></i>
         </button>
-        <span id="currentMonthLabel" class="px-2 sm:px-3 text-xs sm:text-sm font-semibold text-slate-800 tabular-nums min-w-[84px] sm:min-w-[96px] text-center">2026년 12월</span>
-        <button id="nextMonthBtn" type="button" aria-label="다음 달" class="p-1.5 rounded-lg hover:bg-white hover:shadow-sm text-slate-600 transition">
+        <span id="currentMonthLabel" class="px-2.5 sm:px-3 text-xs sm:text-sm font-bold text-slate-800 tabular-nums min-w-[84px] sm:min-w-[96px] text-center">2026년 12월</span>
+        <button id="nextMonthBtn" type="button" aria-label="다음 달" class="p-1.5 rounded-xl hover:bg-white hover:shadow-sm text-slate-600 transition">
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
         </button>
       </div>
 
       <!-- Actions -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="openShareModalBtn" type="button" title="부부 공유 · 클라우드 동기화" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+        <button id="openShareModalBtn" type="button" title="부부 공유 · 클라우드 동기화" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200/90 rounded-2xl hover:bg-slate-50 hover:border-slate-300 shadow-sm transition">
           <span id="cloudHeaderDot" class="hidden w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
           <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i>
           <span class="hidden md:inline">공유·동기화</span>
         </button>
-        <button id="openShortcutModalBtn" type="button" title="아이폰 단축어 · 앱 설치" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+        <button id="openShortcutModalBtn" type="button" title="아이폰 단축어 · 앱 설치" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200/90 rounded-2xl hover:bg-slate-50 hover:border-slate-300 shadow-sm transition">
           <i data-lucide="smartphone" class="w-3.5 h-3.5 text-indigo-600"></i>
           <span class="hidden md:inline">앱·단축어</span>
         </button>
-        <button id="exportCsvBtn" type="button" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition">
+        <button id="exportCsvBtn" type="button" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200/90 rounded-2xl hover:bg-slate-50 hover:border-slate-300 shadow-sm transition">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span>CSV</span>
         </button>
-        <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm transition">
+        <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl hover:from-indigo-700 hover:to-violet-700 shadow-md shadow-indigo-500/20 transition active:scale-[0.98]">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>내역 추가</span>
         </button>
@@ -76,29 +83,29 @@
   </header>
 
   <!-- Part Navigation Bar -->
-  <nav class="sticky top-16 z-20 bg-slate-50/95 backdrop-blur border-b border-slate-200/80">
+  <nav class="sticky top-16 z-20 bg-[#f5f7fb]/85 backdrop-blur-lg border-b border-slate-200/70">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-      <button id="prevTabBtn" type="button" aria-label="이전 파트" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition shrink-0 shadow-sm">
+      <button id="prevTabBtn" type="button" aria-label="이전 파트" class="p-2 rounded-2xl bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100 transition shrink-0 shadow-sm">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>
       </button>
 
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <button id="tabBtnOverview" data-tab="overview" type="button" class="tab-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition flex items-center gap-1.5">
+        <button id="tabBtnOverview" data-tab="overview" type="button" class="tab-nav-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20 whitespace-nowrap transition flex items-center gap-1.5">
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
           <span>요약 · 예산 · 차트</span>
         </button>
-        <button id="tabBtnAssets" data-tab="assets" type="button" class="tab-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5">
+        <button id="tabBtnAssets" data-tab="assets" type="button" class="tab-nav-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5">
           <i data-lucide="credit-card" class="w-4 h-4"></i>
           <span>카드 · 적립 · 고정</span>
         </button>
-        <button id="tabBtnLedger" data-tab="ledger" type="button" class="tab-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5">
+        <button id="tabBtnLedger" data-tab="ledger" type="button" class="tab-nav-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5">
           <i data-lucide="receipt" class="w-4 h-4"></i>
           <span>거래 내역 (가계부)</span>
           <span id="tabLedgerCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700 tabular-nums">0</span>
         </button>
       </div>
 
-      <button id="nextTabBtn" type="button" aria-label="다음 파트" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition shrink-0 shadow-sm">
+      <button id="nextTabBtn" type="button" aria-label="다음 파트" class="p-2 rounded-2xl bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-100 transition shrink-0 shadow-sm">
         <i data-lucide="chevron-right" class="w-4 h-4"></i>
       </button>
     </div>
@@ -113,69 +120,113 @@
         <a href="#secCatBudget" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">카테고리별 예산</a>
         <a href="#secCharts" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">지출 비중 · 흐름 차트</a>
       </div>
-      <div id="secKpi" class="scroll-mt-32">
+      <div id="secKpi" class="scroll-mt-32 space-y-4">
+    <!-- Hero Card: 1일 선반영 기준 이달 쓸 수 있는 돈 -->
+    <section class="relative overflow-hidden rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 text-white shadow-xl shadow-indigo-950/15">
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-500/25 text-violet-200 border border-violet-400/30">
+              <i data-lucide="calendar-check-2" class="w-3 h-3"></i>
+              매월 1일 선반영 기준
+            </span>
+            <span id="heroMonthBadge" class="text-xs font-medium text-slate-300 tabular-nums">2026년 12월</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 font-medium">할부·고정지출을 1일에 미리 뺀 실제 남은 가용 예산</p>
+          <div class="flex items-baseline gap-3 flex-wrap pt-0.5">
+            <p id="heroAvailableEl" class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-white">0원</p>
+            <span id="heroDailyAllowEl" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums"></span>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-[440px] bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300 font-medium">예산 구성 (선반영 + 일반지출)</span>
+            <span id="heroBudgetCapEl" class="font-bold text-white tabular-nums">목표 1,500,000원</span>
+          </div>
+          <div class="w-full h-3 bg-slate-800/80 rounded-full overflow-hidden flex">
+            <div id="heroPreBar" class="h-full bg-violet-400 transition-all duration-300" style="width: 0%"></div>
+            <div id="heroVarBar" class="h-full bg-rose-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-violet-400 shrink-0"></span>
+              <span class="text-slate-300">할부·고정 선반영:</span>
+              <span id="heroPreAmountEl" class="font-bold text-violet-200">0원</span>
+            </div>
+            <div class="flex items-center gap-1.5 justify-end">
+              <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+              <span class="text-slate-300">일반 지출:</span>
+              <span id="heroVarAmountEl" class="font-bold text-rose-200">0원</span>
+            </div>
+          </div>
+          <div id="heroPreItemsList" class="hidden pt-2 border-t border-white/10 flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- KPI Summary Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <!-- Total Income -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+      <div class="glass-card rounded-3xl p-5 border border-slate-200/70 hover:-translate-y-0.5 transition-all duration-200">
         <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">이번 달 수입</span>
-          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <span class="text-xs font-bold tracking-wide text-slate-500">이번 달 수입</span>
+          <span class="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-200/60">
             <i data-lucide="trending-up" class="w-4 h-4"></i>
           </span>
         </div>
-        <p id="totalIncomeEl" class="text-2xl font-bold text-emerald-600 tabular-nums">0원</p>
-        <p id="incomeCountEl" class="text-xs text-slate-500 mt-1">0건</p>
+        <p id="totalIncomeEl" class="text-2xl font-extrabold text-emerald-600 tabular-nums">0원</p>
+        <p id="incomeCountEl" class="text-xs text-slate-500 mt-1.5">0건</p>
       </div>
 
       <!-- Total Expense -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+      <div class="glass-card rounded-3xl p-5 border border-slate-200/70 hover:-translate-y-0.5 transition-all duration-200">
         <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">이번 달 일반 지출</span>
-          <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+          <span class="text-xs font-bold tracking-wide text-slate-500">이번 달 총 지출</span>
+          <span class="w-9 h-9 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center ring-1 ring-rose-200/60">
             <i data-lucide="trending-down" class="w-4 h-4"></i>
           </span>
         </div>
-        <p id="totalExpenseEl" class="text-2xl font-bold text-rose-600 tabular-nums">0원</p>
-        <p id="expenseCountEl" class="text-xs text-slate-500 mt-1">0건</p>
+        <p id="totalExpenseEl" class="text-2xl font-extrabold text-rose-600 tabular-nums">0원</p>
+        <p id="expenseCountEl" class="text-xs text-slate-500 mt-1.5">0건</p>
       </div>
 
       <!-- Net Balance -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+      <div class="glass-card rounded-3xl p-5 border border-slate-200/70 hover:-translate-y-0.5 transition-all duration-200">
         <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">순수입 (월환산 적립 후)</span>
-          <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <span class="text-xs font-bold tracking-wide text-slate-500">순수입 (적립 후)</span>
+          <span class="w-9 h-9 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center ring-1 ring-indigo-200/60">
             <i data-lucide="piggy-bank" class="w-4 h-4"></i>
           </span>
         </div>
-        <p id="netBalanceEl" class="text-2xl font-bold text-slate-900 tabular-nums">0원</p>
-        <p id="savingsRateEl" class="text-xs text-slate-500 mt-1">저축률 0%</p>
+        <p id="netBalanceEl" class="text-2xl font-extrabold text-slate-900 tabular-nums">0원</p>
+        <p id="savingsRateEl" class="text-xs text-slate-500 mt-1.5">저축률 0%</p>
       </div>
 
       <!-- Monthly Budget -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+      <div class="glass-card rounded-3xl p-5 border border-slate-200/70 hover:-translate-y-0.5 transition-all duration-200">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">월 지출 예산</span>
-          <button id="editBudgetBtn" type="button" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span class="text-xs font-bold tracking-wide text-slate-500">월 지출 예산</span>
+          <button id="editBudgetBtn" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50/80 hover:bg-indigo-100 px-2 py-1 rounded-lg flex items-center gap-1 transition">
+            <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
             <span>설정</span>
           </button>
         </div>
         <div class="flex items-baseline justify-between gap-2">
-          <p id="budgetUsedPctEl" class="text-2xl font-bold text-slate-900 tabular-nums">0%</p>
+          <p id="budgetUsedPctEl" class="text-2xl font-extrabold text-slate-900 tabular-nums">0%</p>
           <span id="budgetLimitLabelEl" class="text-xs text-slate-500 tabular-nums">목표 1,500,000원</span>
         </div>
         <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mt-3">
           <div id="budgetProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
         <p id="budgetRemainingEl" class="text-xs text-slate-500 mt-1.5 tabular-nums">남은 예산: 0원</p>
-        <p id="budgetDailyAllowEl" class="text-[11px] font-semibold text-indigo-600 mt-0.5 tabular-nums"></p>
+        <p id="budgetDailyAllowEl" class="text-[11px] font-bold text-indigo-600 mt-0.5 tabular-nums"></p>
       </div>
     </section>
       </div>
       <div id="secCatBudget" class="scroll-mt-32">
     <!-- Category Budget & Remaining Allowance Section -->
-    <section class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div class="flex items-center gap-2">
           <h2 class="text-base font-bold text-slate-900">카테고리별 예산 · 오늘 권장 소비액</h2>
@@ -206,7 +257,7 @@
     <!-- Charts Section -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Category Breakdown -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70 flex flex-col">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-base font-bold text-slate-900">카테고리별 지출</h2>
           <span id="categoryChartSubtitle" class="text-xs text-slate-500">일반 지출 비중</span>
@@ -224,7 +275,7 @@
       </div>
 
       <!-- Daily / Trend Chart -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
+      <div class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70 flex flex-col">
         <div class="flex items-center justify-between mb-4 gap-2">
           <h2 class="text-base font-bold text-slate-900">수입 · 지출 흐름</h2>
           <div class="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
@@ -250,7 +301,7 @@
       </div>
       <div id="secCardPerf" class="scroll-mt-32">
     <!-- Card Performance, Next Billing & Tax Deduction Section -->
-    <section class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+    <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="text-base font-bold text-slate-900">카드별 실적 · 청구 예정 · 연말정산</h2>
@@ -290,7 +341,7 @@
       </div>
       <div id="secSinking" class="scroll-mt-32">
     <!-- Sinking Fund (나누기통장 · 연간 지출 월환산 적립) Section -->
-    <section class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div class="flex items-center gap-2 flex-wrap">
           <h2 class="text-base font-bold text-slate-900">나누기통장 · 월환산 적립 현황</h2>
@@ -309,13 +360,13 @@
       </div>
       <div id="secRecurring" class="scroll-mt-32">
     <!-- Active Installments, Subscriptions & Recurring Salary Section -->
-    <section class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+    <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2">
           <h2 class="text-base font-bold text-slate-900">고정 급여 · 할부 · 정기구독 관리</h2>
           <span id="recurringCountBadge" class="px-2 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 rounded-full tabular-nums">0건</span>
         </div>
-        <span class="text-xs text-slate-500">월급·할부·구독이 설정된 기간 동안 매월 자동 반영됩니다.</span>
+        <span class="text-xs font-medium text-violet-700 bg-violet-50 px-2.5 py-1 rounded-lg">결제일이 말일(예: 29일)이어도 매월 1일에 자동 선반영됩니다.</span>
       </div>
       <div id="recurringListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       <div id="recurringEmptyState" class="hidden py-5 text-center text-xs text-slate-500">
@@ -328,7 +379,7 @@
     <!-- Tab 3: Standalone Transaction Ledger -->
     <div id="tabPanelLedger" class="hidden space-y-4">
     <!-- Transactions List Section -->
-    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+    <section class="glass-card rounded-3xl border border-slate-200/70 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <h2 class="text-base font-bold text-slate-900">거래 내역</h2>
@@ -482,6 +533,7 @@
           </div>
 
           <div id="installmentOptions" class="hidden mt-2.5 p-3 bg-violet-50/70 border border-violet-200/80 rounded-xl space-y-2">
+            <p class="text-[11px] font-medium text-violet-700">결제일이 29일이어도 매월 1일에 이달 예산에서 자동 선반영됩니다.</p>
             <div class="flex items-center justify-between gap-2">
               <label for="txEndMonthInput" class="text-xs font-semibold text-violet-900">반복 종료 월</label>
               <span id="installmentSummaryText" class="text-xs font-medium text-violet-700 tabular-nums"></span>
@@ -496,8 +548,8 @@
           </div>
 
           <div id="subscriptionOptions" class="hidden mt-2.5 p-3 bg-cyan-50/70 border border-cyan-200/80 rounded-xl space-y-1.5">
-            <p class="text-xs font-semibold text-cyan-900">종료 전까지 매월 같은 날에 자동 반복됩니다</p>
-            <p class="text-[11px] text-cyan-700">구독 서비스나 고정 월급 등을 한 번만 등록하면 매달 자동으로 반영됩니다.</p>
+            <p class="text-xs font-semibold text-cyan-900">매월 1일에 이달 예산·가용 금액에 자동 선반영됩니다</p>
+            <p class="text-[11px] text-cyan-700">결제일이 29일이어도 1일부터 미리 차감되어 이달 쓸 수 있는 돈을 바로 확인할 수 있습니다.</p>
           </div>
         </div>
 
@@ -1170,7 +1222,8 @@ alter table household_sync disable row level security;</pre>
             isRecurring: true,
             repeatType: rule.repeatType,
             repeatBadge,
-            date: clampDayToMonth(monthKey, rule.day),
+            date: `${monthKey}-01`,
+            scheduledDay: Number(rule.day) || 1,
             type: rule.type,
             category: rule.category,
             amount: Number(rule.amount || 0),
@@ -1242,10 +1295,10 @@ alter table household_sync disable row level security;</pre>
           const t = btn.getAttribute('data-tab');
           const badge = btn.querySelector('#tabLedgerCountBadge');
           if (t === tabName) {
-            btn.className = 'tab-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition flex items-center gap-1.5';
-            if (badge) badge.className = 'px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-500 text-white tabular-nums';
+            btn.className = 'tab-nav-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20 whitespace-nowrap transition flex items-center gap-1.5';
+            if (badge) badge.className = 'px-1.5 py-0.5 text-[10px] rounded-full bg-white/20 text-white tabular-nums';
           } else {
-            btn.className = 'tab-nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-1.5';
+            btn.className = 'tab-nav-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200/80 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5';
             if (badge) badge.className = 'px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700 tabular-nums';
           }
         });
@@ -1289,9 +1342,13 @@ alter table household_sync disable row level security;</pre>
         const incomes = monthTx.filter(t => t.type === 'income');
         // General expenses exclude sinking fund withdrawals to avoid double counting
         const generalExpenses = monthTx.filter(t => t.type === 'expense' && !t.sinkingFundId);
+        const preReflectedExpenses = generalExpenses.filter(t => t.isRecurring);
+        const variableExpenses = generalExpenses.filter(t => !t.isRecurring);
 
         const totalIncome = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
-        const totalExpense = generalExpenses.reduce((s, t) => s + getEffectiveExpenseAmount(t), 0);
+        const preReflectedTotal = preReflectedExpenses.reduce((s, t) => s + getEffectiveExpenseAmount(t), 0);
+        const variableTotal = variableExpenses.reduce((s, t) => s + getEffectiveExpenseAmount(t), 0);
+        const totalExpense = preReflectedTotal + variableTotal;
 
         const monthlySinkingTotal = state.sinkingFunds
           .filter(f => monthKey >= f.startMonth)
@@ -1304,11 +1361,11 @@ alter table household_sync disable row level security;</pre>
         document.getElementById('incomeCountEl').textContent = `${incomes.length}건`;
 
         document.getElementById('totalExpenseEl').textContent = formatKRW(totalExpense);
-        document.getElementById('expenseCountEl').textContent = `${generalExpenses.length}건 (적립금 사용 제외)`;
+        document.getElementById('expenseCountEl').textContent = `선반영 ${formatKRW(preReflectedTotal)} + 일반 ${formatKRW(variableTotal)}`;
 
         const netEl = document.getElementById('netBalanceEl');
         netEl.textContent = (net > 0 ? '+' : '') + formatKRW(net);
-        netEl.className = `text-2xl font-bold tabular-nums ${net >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+        netEl.className = `text-2xl font-extrabold tabular-nums ${net >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
         document.getElementById('savingsRateEl').textContent = totalIncome > 0
           ? `저축률 ${savingsRate}% (적립 ${formatKRW(monthlySinkingTotal)} 포함)`
           : '수입 내역 없음';
@@ -1319,6 +1376,43 @@ alter table household_sync disable row level security;</pre>
         const remaining = limit - totalExpense;
         const daysLeft = getRemainingDaysInMonth(state.currentYear, state.currentMonth);
 
+        // Hero Card: 1일 선반영 기준 가용 예산
+        document.getElementById('heroMonthBadge').textContent = `${state.currentYear}년 ${state.currentMonth}월`;
+        const heroAvailEl = document.getElementById('heroAvailableEl');
+        const heroDailyEl = document.getElementById('heroDailyAllowEl');
+        if (remaining < 0) {
+          heroAvailEl.textContent = `-${formatKRW(Math.abs(remaining))}`;
+          heroAvailEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-rose-300';
+          heroDailyEl.textContent = `예산 ${formatKRW(Math.abs(remaining))} 초과`;
+          heroDailyEl.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-500/25 text-rose-200 border border-rose-400/30 tabular-nums';
+        } else {
+          heroAvailEl.textContent = formatKRW(remaining);
+          heroAvailEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-white';
+          heroDailyEl.textContent = daysLeft > 0
+            ? `오늘부터 하루 ${formatKRW(Math.floor(remaining / daysLeft))} (${daysLeft}일)`
+            : '마감된 월';
+          heroDailyEl.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums';
+        }
+
+        document.getElementById('heroBudgetCapEl').textContent = `목표 ${formatKRW(limit)}`;
+        const prePct = Math.min(100, Math.max(0, Math.round((preReflectedTotal / limit) * 100)));
+        const varPct = Math.min(100 - prePct, Math.max(0, Math.round((variableTotal / limit) * 100)));
+        document.getElementById('heroPreBar').style.width = `${prePct}%`;
+        document.getElementById('heroVarBar').style.width = `${varPct}%`;
+        document.getElementById('heroPreAmountEl').textContent = formatKRW(preReflectedTotal);
+        document.getElementById('heroVarAmountEl').textContent = formatKRW(variableTotal);
+
+        const preItemsListEl = document.getElementById('heroPreItemsList');
+        if (preReflectedExpenses.length > 0) {
+          preItemsListEl.classList.remove('hidden');
+          preItemsListEl.innerHTML = preReflectedExpenses.slice(0, 4).map(t =>
+            `<span class="px-2 py-0.5 rounded-lg bg-white/10 text-[10px] text-slate-200 tabular-nums">${escapeHtml(t.memo)} ${formatKRW(t.amount)}${t.scheduledDay ? ` (원래 ${t.scheduledDay}일)` : ''}</span>`
+          ).join('') + (preReflectedExpenses.length > 4 ? `<span class="px-2 py-0.5 text-[10px] text-slate-300">+${preReflectedExpenses.length - 4}건</span>` : '');
+        } else {
+          preItemsListEl.classList.add('hidden');
+          preItemsListEl.innerHTML = '';
+        }
+
         document.getElementById('budgetUsedPctEl').textContent = `${pct}%`;
         document.getElementById('budgetLimitLabelEl').textContent = `목표 ${formatKRW(limit)}`;
 
@@ -1327,12 +1421,12 @@ alter table household_sync disable row level security;</pre>
         if (pct > 100) {
           bar.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
           document.getElementById('budgetRemainingEl').textContent = `예산 초과: ${formatKRW(Math.abs(remaining))}`;
-          document.getElementById('budgetRemainingEl').className = 'text-xs text-rose-600 font-medium mt-1.5 tabular-nums';
+          document.getElementById('budgetRemainingEl').className = 'text-xs text-rose-600 font-semibold mt-1.5 tabular-nums';
           document.getElementById('budgetDailyAllowEl').textContent = '';
         } else {
           bar.className = pct >= 80 ? 'h-full bg-amber-500 rounded-full transition-all duration-300' : 'h-full bg-indigo-600 rounded-full transition-all duration-300';
           document.getElementById('budgetRemainingEl').textContent = `남은 예산: ${formatKRW(remaining)}`;
-          document.getElementById('budgetRemainingEl').className = `text-xs ${pct >= 80 ? 'text-amber-600 font-medium' : 'text-slate-500'} mt-1.5 tabular-nums`;
+          document.getElementById('budgetRemainingEl').className = `text-xs ${pct >= 80 ? 'text-amber-600 font-semibold' : 'text-slate-500'} mt-1.5 tabular-nums`;
           document.getElementById('budgetDailyAllowEl').textContent = daysLeft > 0
             ? `오늘 권장: 하루 ${formatKRW(Math.floor(remaining / daysLeft))} (${daysLeft}일 남음)`
             : '마감된 월';
@@ -1486,14 +1580,18 @@ alter table household_sync disable row level security;</pre>
 
         emptyEl.classList.add('hidden');
         const spentByCat = {};
+        const preByCat = {};
         monthTx.filter(t => t.type === 'expense' && !t.sinkingFundId).forEach(t => {
-          spentByCat[t.category] = (spentByCat[t.category] || 0) + getEffectiveExpenseAmount(t);
+          const amt = getEffectiveExpenseAmount(t);
+          spentByCat[t.category] = (spentByCat[t.category] || 0) + amt;
+          if (t.isRecurring) preByCat[t.category] = (preByCat[t.category] || 0) + amt;
         });
 
         const daysLeft = getRemainingDaysInMonth(state.currentYear, state.currentMonth);
 
         grid.innerHTML = activeBudgets.map(cat => {
           const spent = spentByCat[cat.name] || 0;
+          const preAmt = preByCat[cat.name] || 0;
           const remaining = cat.limit - spent;
           const pct = Math.round((spent / cat.limit) * 100);
           const barWidth = Math.min(100, Math.max(0, pct));
@@ -1527,7 +1625,7 @@ alter table household_sync disable row level security;</pre>
               <div>
                 <p class="text-sm font-bold tabular-nums ${remColor}">${remLabel}</p>
                 <p class="text-[11px] font-semibold text-slate-600 tabular-nums mt-0.5">${dailyText}</p>
-                <p class="text-[11px] text-slate-400 tabular-nums">${formatKRW(spent)} / ${formatKRW(cat.limit)}</p>
+                <p class="text-[11px] text-slate-400 tabular-nums">${formatKRW(spent)} / ${formatKRW(cat.limit)}${preAmt > 0 ? ` · <span class="text-violet-600 font-semibold">선반영 ${formatKRW(preAmt)}</span>` : ''}</p>
               </div>
               <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                 <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${barWidth}%"></div>
@@ -1572,7 +1670,7 @@ alter table household_sync disable row level security;</pre>
                   </div>
                   <div class="min-w-0">
                     <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(rule.memo)}</p>
-                    <p class="text-[11px] text-slate-500 tabular-nums">매월 ${rule.day}일 · ${escapeHtml(rule.category)} · ${escapeHtml(getMemberLabel(rule.who))}</p>
+                    <p class="text-[11px] text-slate-500 tabular-nums">1일 선반영 (결제 ${rule.day}일) · ${escapeHtml(rule.category)} · ${escapeHtml(getMemberLabel(rule.who))}</p>
                   </div>
                 </div>
                 <span class="text-sm font-bold ${isIncome ? 'text-emerald-600' : 'text-slate-900'} tabular-nums shrink-0">${isIncome ? '+' : ''}${formatKRW(rule.amount)}</span>
@@ -1796,7 +1894,7 @@ alter table household_sync disable row level security;</pre>
           const whoStyle = t.who === 'partner' ? 'bg-pink-50 text-pink-700' : 'bg-indigo-50 text-indigo-700';
 
           const repeatTag = t.isRecurring
-            ? `<span class="px-2 py-0.5 text-[11px] font-semibold ${t.repeatType === 'installment' ? 'bg-violet-50 text-violet-700' : 'bg-cyan-50 text-cyan-700'} rounded-md shrink-0">${escapeHtml(t.repeatBadge)}</span>`
+            ? `<span class="px-2 py-0.5 text-[11px] font-semibold ${t.repeatType === 'installment' ? 'bg-violet-50 text-violet-700' : 'bg-cyan-50 text-cyan-700'} rounded-md shrink-0">${escapeHtml(t.repeatBadge)}</span><span class="px-1.5 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-600 rounded-md shrink-0">1일 선반영</span>`
             : '';
 
           const refundTag = isRefund ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-md shrink-0">취소/환불</span>' : '';
@@ -1816,7 +1914,7 @@ alter table household_sync disable row level security;</pre>
                     <span class="px-2 py-0.5 text-[11px] font-medium ${whoStyle} rounded-md shrink-0">${escapeHtml(whoName)}</span>
                     ${repeatTag}${refundTag}${sfTag}
                   </div>
-                  <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${escapeHtml(t.date)} · ${escapeHtml(t.payment || '현대카드')}</p>
+                  <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${escapeHtml(t.date)}${t.isRecurring && t.scheduledDay ? ` (원래 매월 ${t.scheduledDay}일)` : ''} · ${escapeHtml(t.payment || '현대카드')}</p>
                 </div>
               </div>
 
