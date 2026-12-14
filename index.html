@@ -760,7 +760,8 @@
   payload jsonb not null,
   updated_at timestamptz default now()
 );
-alter table household_sync disable row level security;</pre>
+alter table household_sync disable row level security;
+grant all on table public.household_sync to anon, authenticated;</pre>
             <button id="copySupabaseSqlBtn" type="button" class="mt-1.5 px-2.5 py-1 text-[10px] font-semibold bg-indigo-100 text-indigo-800 rounded hover:bg-indigo-200 transition">SQL 복사</button>
           </details>
           <div class="space-y-1.5">
@@ -2305,7 +2306,7 @@ alter table household_sync disable row level security;</pre>
       // Share & Cloud Helpers
       function buildSharePayloadObj() {
         return {
-          version: 4,
+          version: 5,
           exportedAt: new Date().toISOString(),
           transactions: state.transactions,
           recurringRules: state.recurringRules,
@@ -2315,11 +2316,12 @@ alter table household_sync disable row level security;</pre>
           sinkingFunds: state.sinkingFunds,
           autoRules: state.autoRules,
           cards: state.cards,
-          categories: state.categories
+          categories: state.categories,
+          members: state.members
         };
       }
 
-      function mergeSharedObj(data, silent) {
+      function mergeSharedObj(data, silent, mode = 'pull') {
         if (!data || !Array.isArray(data.transactions)) {
           if (!silent) showToast('올바른 가계부 공유 데이터가 아닙니다.');
           return { changed: false };
@@ -2327,6 +2329,7 @@ alter table household_sync disable row level security;</pre>
         isSyncingFromCloud = true;
         let addedTx = 0;
         let addedRec = 0;
+        let settingsChanged = false;
 
         if (Array.isArray(data.deletedIds)) {
           const delSet = new Set(state.deletedIds);
@@ -2349,31 +2352,84 @@ alter table household_sync disable row level security;</pre>
 
         const beforeRecLen = state.recurringRules.length;
         if (Array.isArray(data.recurringRules)) {
-          state.recurringRules = state.recurringRules.filter(r => !deletedSet.has(r.id));
-          const existingRecIds = new Set(state.recurringRules.map(r => r.id));
-          data.recurringRules.forEach(r => {
-            if (r && r.id && !deletedSet.has(r.id) && !existingRecIds.has(r.id)) {
-              state.recurringRules.push(r);
-              existingRecIds.add(r.id);
-              addedRec++;
+          if (mode === 'pull') {
+            const remoteRec = data.recurringRules.filter(r => r && r.id && !deletedSet.has(r.id));
+            const remoteRecIds = new Set(remoteRec.map(r => r.id));
+            const localOnlyRec = state.recurringRules.filter(r => r && r.id && !deletedSet.has(r.id) && !remoteRecIds.has(r.id));
+            const nextRec = [...remoteRec, ...localOnlyRec];
+            if (JSON.stringify(nextRec) !== JSON.stringify(state.recurringRules)) {
+              addedRec = Math.max(0, nextRec.length - state.recurringRules.length);
+              state.recurringRules = nextRec;
+              settingsChanged = true;
             }
-          });
+          } else {
+            state.recurringRules = state.recurringRules.filter(r => !deletedSet.has(r.id));
+            const existingRecIds = new Set(state.recurringRules.map(r => r.id));
+            data.recurringRules.forEach(r => {
+              if (r && r.id && !deletedSet.has(r.id) && !existingRecIds.has(r.id)) {
+                state.recurringRules.push(r);
+                existingRecIds.add(r.id);
+                addedRec++;
+              }
+            });
+          }
         }
 
         if (Array.isArray(data.sinkingFunds)) {
-          const existingSf = new Set(state.sinkingFunds.map(s => s.id));
-          data.sinkingFunds.forEach(s => { if (s && s.id && !existingSf.has(s.id)) state.sinkingFunds.push(s); });
-          try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {}
+          if (mode === 'pull') {
+            if (JSON.stringify(data.sinkingFunds) !== JSON.stringify(state.sinkingFunds)) {
+              state.sinkingFunds = data.sinkingFunds;
+              try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {}
+              settingsChanged = true;
+            }
+          } else {
+            const existingSf = new Set(state.sinkingFunds.map(s => s.id));
+            data.sinkingFunds.forEach(s => { if (s && s.id && !existingSf.has(s.id)) state.sinkingFunds.push(s); });
+            try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {}
+          }
+        }
+
+        if (mode === 'pull') {
+          if (Array.isArray(data.cards) && data.cards.length > 0 && JSON.stringify(data.cards) !== JSON.stringify(state.cards)) {
+            state.cards = data.cards;
+            try { localStorage.setItem(CARDS_KEY, JSON.stringify(state.cards)); } catch (e) {}
+            settingsChanged = true;
+          }
+          if (data.categories && Array.isArray(data.categories.expense) && Array.isArray(data.categories.income) && JSON.stringify(data.categories) !== JSON.stringify(state.categories)) {
+            state.categories = data.categories;
+            try { localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(state.categories)); } catch (e) {}
+            settingsChanged = true;
+          }
+          if (typeof data.monthlyBudget === 'number' && data.monthlyBudget > 0 && data.monthlyBudget !== state.monthlyBudget) {
+            state.monthlyBudget = data.monthlyBudget;
+            try { localStorage.setItem(BUDGET_KEY, String(state.monthlyBudget)); } catch (e) {}
+            settingsChanged = true;
+          }
+          if (data.categoryBudgets && typeof data.categoryBudgets === 'object' && JSON.stringify(data.categoryBudgets) !== JSON.stringify(state.categoryBudgets)) {
+            state.categoryBudgets = data.categoryBudgets;
+            try { localStorage.setItem(CAT_BUDGET_KEY, JSON.stringify(state.categoryBudgets)); } catch (e) {}
+            settingsChanged = true;
+          }
+          if (Array.isArray(data.autoRules) && JSON.stringify(data.autoRules) !== JSON.stringify(state.autoRules)) {
+            state.autoRules = data.autoRules;
+            try { localStorage.setItem(AUTO_RULES_KEY, JSON.stringify(state.autoRules)); } catch (e) {}
+            settingsChanged = true;
+          }
+          if (data.members && typeof data.members === 'object' && JSON.stringify(data.members) !== JSON.stringify(state.members)) {
+            state.members = data.members;
+            try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(state.members)); } catch (e) {}
+            settingsChanged = true;
+          }
         }
 
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions)); } catch (e) {}
         try { localStorage.setItem(RECURRING_KEY, JSON.stringify(state.recurringRules)); } catch (e) {}
         isSyncingFromCloud = false;
 
-        const changed = addedTx > 0 || addedRec > 0 || state.transactions.length !== beforeTxLen || state.recurringRules.length !== beforeRecLen;
+        const changed = addedTx > 0 || addedRec > 0 || settingsChanged || state.transactions.length !== beforeTxLen || state.recurringRules.length !== beforeRecLen;
         if (changed || !silent) renderAll();
-        if (!silent) showToast(`병합 완료: 거래 ${addedTx}건, 반복 ${addedRec}건이 추가되었습니다.`);
-        return { changed, addedTx, addedRec };
+        if (!silent) showToast(`병합 완료: 거래 ${addedTx}건, 반복 ${addedRec}건 및 설정이 반영되었습니다.`);
+        return { changed, addedTx, addedRec, settingsChanged };
       }
 
       function getSupabaseClient() {
@@ -2409,7 +2465,7 @@ alter table household_sync disable row level security;</pre>
             try {
               const { data: pullRows } = await sb.from('household_sync').select('payload').eq('id', room);
               if (Array.isArray(pullRows) && pullRows.length > 0 && pullRows[0].payload) {
-                mergeSharedObj(pullRows[0].payload, true);
+                mergeSharedObj(pullRows[0].payload, true, 'beforePush');
               }
             } catch (e) {}
             const { error } = await sb.from('household_sync').upsert({
