@@ -2399,7 +2399,7 @@ alter table household_sync disable row level security;</pre>
         }
         updateCloudHeaderIndicator(true);
         try {
-          const cleanUrl = url.replace(/\/$/, '');
+          const cleanUrl = url.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
           // Pull latest first so partner's recent items are merged before pushing
           try {
             const pullRes = await fetch(`${cleanUrl}/rest/v1/household_sync?id=eq.${encodeURIComponent(room)}&select=payload`, {
@@ -2453,7 +2453,7 @@ alter table household_sync disable row level security;</pre>
         }
         updateCloudHeaderIndicator(true);
         try {
-          const cleanUrl = url.replace(/\/$/, '');
+          const cleanUrl = url.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
           const res = await fetch(`${cleanUrl}/rest/v1/household_sync?id=eq.${encodeURIComponent(room)}&select=payload`, {
             headers: buildSupabaseHeaders(key)
           });
