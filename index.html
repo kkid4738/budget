@@ -385,6 +385,10 @@
     <section class="glass-card rounded-3xl border border-slate-200/70 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="selectAllTxCheckbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+            <span class="text-xs font-semibold text-slate-600">전체</span>
+          </label>
           <h2 class="text-base font-bold text-slate-900">거래 내역</h2>
           <span id="filteredCountBadge" class="px-2.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 rounded-full tabular-nums">0건</span>
         </div>
@@ -412,6 +416,24 @@
           <button id="mobileExportCsvBtn" type="button" class="lg:hidden inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
             <span>CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bulk Action Bar -->
+      <div id="bulkActionBar" class="hidden px-5 py-3 bg-indigo-50/90 border-b border-indigo-200/80 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span id="bulkSelectedCountText" class="text-xs sm:text-sm font-bold text-indigo-900 tabular-nums">0건 선택됨</span>
+          <button id="bulkClearBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2">선택 해제</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="bulkEditBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <span>일괄 편집</span>
+          </button>
+          <button id="bulkDeleteBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>선택 삭제</span>
           </button>
         </div>
       </div>
@@ -841,6 +863,66 @@ grant all on table public.household_sync to anon, authenticated;</pre>
     </div>
   </div>
 
+  <!-- Bulk Edit Modal -->
+  <div id="bulkEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">선택 항목 일괄 편집</h3>
+          <p id="bulkEditSubtitle" class="text-xs text-slate-500 mt-0.5">선택한 항목 중 바꿀 항목만 지정하세요. 비워두면 기존 값이 유지됩니다.</p>
+        </div>
+        <button id="closeBulkEditModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="bulkEditForm" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="bulkWhoSelect" class="block text-xs font-semibold text-slate-600 mb-1">사용자</label>
+            <select id="bulkWhoSelect" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">변경 안 함</option>
+            </select>
+          </div>
+          <div>
+            <label for="bulkCategorySelect" class="block text-xs font-semibold text-slate-600 mb-1">카테고리</label>
+            <select id="bulkCategorySelect" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">변경 안 함</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="bulkPaymentSelect" class="block text-xs font-semibold text-slate-600 mb-1">카드 / 결제수단</label>
+            <select id="bulkPaymentSelect" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">변경 안 함</option>
+            </select>
+          </div>
+          <div>
+            <label for="bulkDateInput" class="block text-xs font-semibold text-slate-600 mb-1">날짜</label>
+            <input id="bulkDateInput" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="bulkAmountInput" class="block text-xs font-semibold text-slate-600 mb-1">금액 (원)</label>
+            <input id="bulkAmountInput" type="number" min="1" step="1" placeholder="변경 안 함" class="w-full px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="bulkSinkingSelect" class="block text-xs font-semibold text-slate-600 mb-1">지출 출처</label>
+            <select id="bulkSinkingSelect" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="__keep__">변경 안 함</option>
+              <option value="">일반 지출 (예산 차감)</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="cancelBulkEditModalBtn" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">취소</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">일괄 적용</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirmation Modal -->
   <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
@@ -1016,7 +1098,9 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         memberFilter: 'all',
         typeFilter: 'all',
         categoryFilter: 'all',
-        cardFilter: 'all'
+        cardFilter: 'all',
+        selectedTxIds: new Set(),
+        lastFilteredTxIds: []
       };
 
       let categoryChartInstance = null;
@@ -1893,9 +1977,14 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           })
           .sort((a, b) => b.date.localeCompare(a.date));
 
+        state.lastFilteredTxIds = filtered.map(t => t.id);
+        const visibleSet = new Set(state.lastFilteredTxIds);
+        state.selectedTxIds.forEach(id => { if (!visibleSet.has(id)) state.selectedTxIds.delete(id); });
+
         badge.textContent = `${filtered.length}건`;
         const tabBadge = document.getElementById('tabLedgerCountBadge');
         if (tabBadge) tabBadge.textContent = String(monthTx.length);
+        updateBulkActionUI();
 
         if (filtered.length === 0) {
           container.innerHTML = '';
@@ -1905,6 +1994,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         emptyEl.classList.add('hidden');
         container.innerHTML = filtered.map(t => {
+          const isSelected = state.selectedTxIds.has(t.id);
           const meta = getCategoryMeta(t.type, t.category);
           const isIncome = t.type === 'income';
           const isRefund = !isIncome && t.isRefund;
@@ -1922,8 +2012,9 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const sfTag = sfObj ? `<span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 rounded-md shrink-0">${escapeHtml(sfObj.name)} 차감</span>` : '';
 
           return `
-            <div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition group" data-tx-id="${escapeHtml(t.id)}">
-              <div class="flex items-center gap-3.5 min-w-0">
+            <div class="px-5 py-3.5 flex items-center justify-between gap-3 ${isSelected ? 'bg-indigo-50/60' : 'hover:bg-slate-50/80'} transition group" data-tx-id="${escapeHtml(t.id)}">
+              <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" data-tx-select="${escapeHtml(t.id)}" ${isSelected ? 'checked' : ''} aria-label="항목 선택" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" />
                 <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: ${meta.color}18; color: ${meta.color}">
                   <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
                 </div>
@@ -1952,6 +2043,57 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             </div>
           `;
         }).join('');
+      }
+
+      function updateBulkActionUI() {
+        const bar = document.getElementById('bulkActionBar');
+        const countEl = document.getElementById('bulkSelectedCountText');
+        const selectAllEl = document.getElementById('selectAllTxCheckbox');
+        const count = state.selectedTxIds.size;
+        if (bar && countEl) {
+          if (count > 0) {
+            bar.classList.remove('hidden');
+            countEl.textContent = `${count}건 선택됨`;
+          } else {
+            bar.classList.add('hidden');
+          }
+        }
+        if (selectAllEl) {
+          const totalVisible = state.lastFilteredTxIds.length;
+          selectAllEl.checked = totalVisible > 0 && count === totalVisible;
+          selectAllEl.indeterminate = count > 0 && count < totalVisible;
+        }
+      }
+
+      function openBulkEditModal() {
+        const count = state.selectedTxIds.size;
+        if (count === 0) return;
+        document.getElementById('bulkEditSubtitle').textContent = `선택한 ${count}건 중 변경할 항목만 지정하세요. 비워두면 기존 값이 유지됩니다.`;
+        const whoSel = document.getElementById('bulkWhoSelect');
+        whoSel.innerHTML = `<option value="">변경 안 함</option><option value="me">${escapeHtml(state.members.me)}</option><option value="partner">${escapeHtml(state.members.partner)}</option>`;
+        whoSel.value = '';
+
+        const catSel = document.getElementById('bulkCategorySelect');
+        const allCats = Array.from(new Set([
+          ...state.categories.expense.map(c => c.name),
+          ...state.categories.income.map(c => c.name)
+        ]));
+        catSel.innerHTML = '<option value="">변경 안 함</option>' + allCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        catSel.value = '';
+
+        const paySel = document.getElementById('bulkPaymentSelect');
+        paySel.innerHTML = '<option value="">변경 안 함</option>' + state.cards.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+        paySel.value = '';
+
+        const sfSel = document.getElementById('bulkSinkingSelect');
+        sfSel.innerHTML = '<option value="__keep__">변경 안 함</option><option value="">일반 지출 (예산 차감)</option>' +
+          state.sinkingFunds.map(f => `<option value="${escapeHtml(f.id)}">[나누기통장] ${escapeHtml(f.name)}</option>`).join('');
+        sfSel.value = '__keep__';
+
+        document.getElementById('bulkDateInput').value = '';
+        document.getElementById('bulkAmountInput').value = '';
+        document.getElementById('bulkEditModal').classList.remove('hidden');
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
 
       // Live Budget Preview inside Transaction Modal
@@ -2341,12 +2483,20 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         const beforeTxLen = state.transactions.length;
         state.transactions = state.transactions.filter(t => !deletedSet.has(t.id));
-        const existingTxIds = new Set(state.transactions.map(t => t.id));
+        const txIndexById = new Map(state.transactions.map((t, i) => [t.id, i]));
         data.transactions.forEach(t => {
-          if (t && t.id && !deletedSet.has(t.id) && !existingTxIds.has(t.id)) {
+          if (!t || !t.id || deletedSet.has(t.id)) return;
+          if (!txIndexById.has(t.id)) {
             state.transactions.push(t);
-            existingTxIds.add(t.id);
+            txIndexById.set(t.id, state.transactions.length - 1);
             addedTx++;
+          } else {
+            const idx = txIndexById.get(t.id);
+            const cur = state.transactions[idx];
+            if ((t.updatedAt || 0) > (cur.updatedAt || 0)) {
+              state.transactions[idx] = t;
+              settingsChanged = true;
+            }
           }
         });
 
@@ -2890,7 +3040,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             if (id) {
               const idx = state.transactions.findIndex(t => t.id === id);
               if (idx !== -1) {
-                state.transactions[idx] = { id, date, type: state.formType, category, amount, payment, memo, who: state.formWho, isRefund, sinkingFundId };
+                state.transactions[idx] = { id, date, type: state.formType, category, amount, payment, memo, who: state.formWho, isRefund, sinkingFundId, updatedAt: Date.now() };
                 showToast('내역이 수정되었습니다.');
               }
             } else {
@@ -2954,6 +3104,130 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         });
 
         // Transaction list edit/delete
+        document.getElementById('selectAllTxCheckbox').addEventListener('change', (e) => {
+          if (e.target.checked) {
+            state.lastFilteredTxIds.forEach(id => state.selectedTxIds.add(id));
+          } else {
+            state.selectedTxIds.clear();
+          }
+          renderTransactionList(getMonthTransactions(getMonthKey(state.currentYear, state.currentMonth)));
+          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        });
+
+        document.getElementById('bulkClearBtn').addEventListener('click', () => {
+          state.selectedTxIds.clear();
+          renderTransactionList(getMonthTransactions(getMonthKey(state.currentYear, state.currentMonth)));
+          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        });
+
+        document.getElementById('bulkDeleteBtn').addEventListener('click', () => {
+          const count = state.selectedTxIds.size;
+          if (count === 0) return;
+          openConfirm('선택 항목 일괄 삭제', `선택한 ${count}건의 거래 내역을 한 번에 삭제할까요? (할부·정기구독 항목이 포함된 경우 반복 규칙도 함께 삭제됩니다.)`, () => {
+            const selected = new Set(state.selectedTxIds);
+            const recRuleIds = new Set();
+            selected.forEach(id => {
+              if (id.startsWith('rec:')) {
+                const parts = id.split(':');
+                if (parts[1]) recRuleIds.add(parts[1]);
+              } else {
+                markDeletedId(id);
+              }
+            });
+            state.transactions = state.transactions.filter(t => !selected.has(t.id));
+            if (recRuleIds.size > 0) {
+              recRuleIds.forEach(rid => markDeletedId(rid));
+              state.recurringRules = state.recurringRules.filter(r => !recRuleIds.has(r.id));
+              saveRecurringRules();
+            }
+            saveTransactions();
+            state.selectedTxIds.clear();
+            renderAll();
+            showToast(`${count}건의 내역을 삭제했습니다.`);
+          });
+        });
+
+        document.getElementById('bulkEditBtn').addEventListener('click', openBulkEditModal);
+        document.getElementById('closeBulkEditModalBtn').addEventListener('click', () => document.getElementById('bulkEditModal').classList.add('hidden'));
+        document.getElementById('cancelBulkEditModalBtn').addEventListener('click', () => document.getElementById('bulkEditModal').classList.add('hidden'));
+        document.getElementById('bulkEditModal').addEventListener('click', (e) => {
+          if (e.target.id === 'bulkEditModal') document.getElementById('bulkEditModal').classList.add('hidden');
+        });
+
+        document.getElementById('bulkEditForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const selected = new Set(state.selectedTxIds);
+          if (selected.size === 0) return;
+
+          const newWho = document.getElementById('bulkWhoSelect').value;
+          const newCat = document.getElementById('bulkCategorySelect').value;
+          const newPay = document.getElementById('bulkPaymentSelect').value;
+          const newDate = document.getElementById('bulkDateInput').value;
+          const newAmtRaw = document.getElementById('bulkAmountInput').value;
+          const newAmt = newAmtRaw ? Math.round(Number(newAmtRaw)) : null;
+          const newSf = document.getElementById('bulkSinkingSelect').value;
+
+          if (!newWho && !newCat && !newPay && !newDate && !newAmt && newSf === '__keep__') {
+            showToast('변경할 항목을 하나 이상 선택해주세요.');
+            return;
+          }
+
+          const now = Date.now();
+          let updatedTxCount = 0;
+          let updatedRecCount = 0;
+          const recRuleIds = new Set();
+          selected.forEach(id => {
+            if (id.startsWith('rec:')) {
+              const parts = id.split(':');
+              if (parts[1]) recRuleIds.add(parts[1]);
+            }
+          });
+
+          state.transactions.forEach(t => {
+            if (!selected.has(t.id)) return;
+            if (newWho) t.who = newWho;
+            if (newCat) t.category = newCat;
+            if (newPay) t.payment = newPay;
+            if (newDate) t.date = newDate;
+            if (newAmt && newAmt > 0) t.amount = newAmt;
+            if (newSf !== '__keep__' && t.type === 'expense') t.sinkingFundId = newSf;
+            t.updatedAt = now;
+            updatedTxCount++;
+          });
+
+          if (recRuleIds.size > 0) {
+            state.recurringRules.forEach(r => {
+              if (!recRuleIds.has(r.id)) return;
+              if (newWho) r.who = newWho;
+              if (newCat) r.category = newCat;
+              if (newPay) r.payment = newPay;
+              if (newAmt && newAmt > 0) r.amount = newAmt;
+              updatedRecCount++;
+            });
+            saveRecurringRules();
+          }
+
+          if (updatedTxCount > 0) saveTransactions();
+          state.selectedTxIds.clear();
+          document.getElementById('bulkEditModal').classList.add('hidden');
+          renderAll();
+          showToast(`${updatedTxCount + updatedRecCount}건의 내역을 일괄 수정했습니다.`);
+        });
+
+        document.getElementById('transactionListContainer').addEventListener('change', (e) => {
+          const cb = e.target.closest('input[data-tx-select]');
+          if (!cb) return;
+          const id = cb.getAttribute('data-tx-select');
+          if (cb.checked) state.selectedTxIds.add(id);
+          else state.selectedTxIds.delete(id);
+          const row = cb.closest('[data-tx-id]');
+          if (row) {
+            row.classList.toggle('bg-indigo-50/60', cb.checked);
+            row.classList.toggle('hover:bg-slate-50/80', !cb.checked);
+          }
+          updateBulkActionUI();
+        });
+
         document.getElementById('transactionListContainer').addEventListener('click', (e) => {
           const btn = e.target.closest('button[data-action]');
           if (!btn) return;
