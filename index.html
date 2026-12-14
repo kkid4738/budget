@@ -120,10 +120,18 @@
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <span class="text-slate-400 font-medium">바로가기:</span>
         <a href="#secKpi" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">수입·지출 요약</a>
+        <a href="#secAssets" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">보유 계좌·현잔</a>
         <a href="#secCatBudget" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">카테고리별 예산</a>
         <a href="#secCharts" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">지출 비중 · 흐름 차트</a>
       </div>
-      <div id="secKpi" class="scroll-mt-32 space-y-4">
+      <div id="overviewSectionsContainer" class="space-y-6">
+      <div id="secKpi" data-drag-key="secKpi" class="scroll-mt-32 space-y-4 transition-transform">
+        <div class="flex items-center justify-between px-1">
+          <button type="button" data-drag-handle aria-label="섹터 순서 변경" title="드래그하여 위아래 순서 변경" class="drag-handle inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 cursor-grab active:cursor-grabbing transition">
+            <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+            <span>수입·지출 요약 섹터 이동</span>
+          </button>
+        </div>
     <!-- Hero Card: 1일 선반영 기준 이달 쓸 수 있는 돈 -->
     <section class="relative overflow-hidden rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 text-white shadow-xl shadow-indigo-950/15">
       <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -169,7 +177,7 @@
     </section>
 
     <!-- KPI Summary Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <!-- Total Income -->
       <div class="glass-card rounded-3xl p-5 border border-slate-200/70 hover:-translate-y-0.5 transition-all duration-200">
         <div class="flex items-center justify-between mb-3">
@@ -192,6 +200,18 @@
         </div>
         <p id="totalExpenseEl" class="text-2xl font-extrabold text-rose-600 tabular-nums">0원</p>
         <p id="expenseCountEl" class="text-xs text-slate-500 mt-1.5">0건</p>
+      </div>
+
+      <!-- Fixed Expense -->
+      <div class="glass-card rounded-3xl p-5 border border-slate-200/70 hover:-translate-y-0.5 transition-all duration-200">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold tracking-wide text-slate-500">이번 달 고정비</span>
+          <span class="w-9 h-9 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-200/60">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="totalFixedExpenseEl" class="text-2xl font-extrabold text-amber-600 tabular-nums">0원</p>
+        <p id="fixedExpenseCountEl" class="text-xs text-slate-500 mt-1.5">0건 · 총 지출의 0%</p>
       </div>
 
       <!-- Net Balance -->
@@ -225,13 +245,52 @@
         <p id="budgetRemainingEl" class="text-xs text-slate-500 mt-1.5 tabular-nums">남은 예산: 0원</p>
         <p id="budgetDailyAllowEl" class="text-[11px] font-bold text-indigo-600 mt-0.5 tabular-nums"></p>
       </div>
+
+      <!-- Total Assets Balance (6th Card) -->
+      <div class="glass-card rounded-3xl p-5 border border-slate-200/70 hover:-translate-y-0.5 transition-all duration-200">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold tracking-wide text-slate-500">현재 보유 잔액</span>
+          <button id="openAssetsModalFromKpiBtn" type="button" class="text-xs font-semibold text-sky-600 hover:text-sky-800 bg-sky-50/80 hover:bg-sky-100 px-2 py-1 rounded-lg flex items-center gap-1 transition">
+            <i data-lucide="landmark" class="w-3 h-3"></i>
+            <span>관리</span>
+          </button>
+        </div>
+        <p id="totalAssetsBalanceEl" class="text-2xl font-extrabold text-sky-600 tabular-nums">0원</p>
+        <p id="assetsCountEl" class="text-xs text-slate-500 mt-1.5 truncate">등록된 계좌 없음</p>
+      </div>
     </section>
       </div>
-      <div id="secCatBudget" class="scroll-mt-32">
+
+      <!-- Account Balances Section (#secAssets) -->
+      <div id="secAssets" data-drag-key="secAssets" class="scroll-mt-32 transition-transform">
+    <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <button type="button" data-drag-handle aria-label="섹터 순서 변경" title="드래그하여 위아래 순서 변경" class="drag-handle p-1 -ml-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0">
+            <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+          </button>
+          <h2 class="text-base font-bold text-slate-900">보유 계좌 · 현재 잔액</h2>
+          <span id="assetsTotalBadge" class="px-2.5 py-0.5 text-xs font-bold bg-sky-50 text-sky-700 rounded-full tabular-nums">총 0원</span>
+        </div>
+        <button id="openAssetsModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+          <span>계좌 추가 · 편집</span>
+        </button>
+      </div>
+      <div id="assetsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="assetsEmptyState" class="hidden py-6 text-center text-xs text-slate-500">
+        하나은행 현잔, 우리투자증권 등 현재 보유 중인 계좌 잔액을 추가해 한눈에 관리해 보세요.
+      </div>
+    </section>
+      </div>
+      <div id="secCatBudget" data-drag-key="secCatBudget" class="scroll-mt-32 transition-transform">
     <!-- Category Budget & Remaining Allowance Section -->
     <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div class="flex items-center gap-2">
+          <button type="button" data-drag-handle aria-label="섹터 순서 변경" title="드래그하여 위아래 순서 변경" class="drag-handle p-1 -ml-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0">
+            <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+          </button>
           <h2 class="text-base font-bold text-slate-900">카테고리별 예산 · 오늘 권장 소비액</h2>
           <span id="categoryBudgetMonthBadge" class="px-2 py-0.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-md tabular-nums">2026년 12월</span>
         </div>
@@ -256,7 +315,13 @@
       </div>
     </section>
       </div>
-      <div id="secCharts" class="scroll-mt-32">
+      <div id="secCharts" data-drag-key="secCharts" class="scroll-mt-32 space-y-2 transition-transform">
+        <div class="flex items-center justify-between px-1">
+          <button type="button" data-drag-handle aria-label="섹터 순서 변경" title="드래그하여 위아래 순서 변경" class="drag-handle inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-indigo-600 hover:bg-white border border-transparent hover:border-slate-200 cursor-grab active:cursor-grabbing transition">
+            <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+            <span>지출 비중 · 흐름 차트 섹터 이동</span>
+          </button>
+        </div>
     <!-- Charts Section -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Category Breakdown -->
@@ -292,6 +357,7 @@
       </div>
     </section>
       </div>
+      </div>
     </div>
 
     <!-- Tab 2: Cards, Sinking Funds & Recurring -->
@@ -302,11 +368,15 @@
         <a href="#secSinking" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">나누기통장 적립</a>
         <a href="#secRecurring" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition font-medium">고정 급여·할부·구독</a>
       </div>
-      <div id="secCardPerf" class="scroll-mt-32">
+      <div id="assetsSectionsContainer" class="space-y-6">
+      <div id="secCardPerf" data-drag-key="secCardPerf" class="scroll-mt-32 transition-transform">
     <!-- Card Performance, Next Billing & Tax Deduction Section -->
     <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" data-drag-handle aria-label="섹터 순서 변경" title="드래그하여 위아래 순서 변경" class="drag-handle p-1 -ml-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0">
+            <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+          </button>
           <h2 class="text-base font-bold text-slate-900">카드별 실적 · 청구 예정 · 연말정산</h2>
           <span id="cardPerfMonthBadge" class="px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 rounded-md tabular-nums">2026년 12월</span>
         </div>
@@ -342,11 +412,14 @@
       <div id="cardPerformanceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
     </section>
       </div>
-      <div id="secSinking" class="scroll-mt-32">
+      <div id="secSinking" data-drag-key="secSinking" class="scroll-mt-32 transition-transform">
     <!-- Sinking Fund (나누기통장 · 연간 지출 월환산 적립) Section -->
     <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" data-drag-handle aria-label="섹터 순서 변경" title="드래그하여 위아래 순서 변경" class="drag-handle p-1 -ml-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0">
+            <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+          </button>
           <h2 class="text-base font-bold text-slate-900">나누기통장 · 월환산 적립 현황</h2>
           <span id="sinkingTotalMonthlyBadge" class="px-2.5 py-0.5 text-xs font-semibold bg-teal-50 text-teal-700 rounded-md tabular-nums">매월 0원 적립</span>
         </div>
@@ -361,11 +434,14 @@
       </div>
     </section>
       </div>
-      <div id="secRecurring" class="scroll-mt-32">
+      <div id="secRecurring" data-drag-key="secRecurring" class="scroll-mt-32 transition-transform">
     <!-- Active Installments, Subscriptions & Recurring Salary Section -->
     <section class="glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/70">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2">
+          <button type="button" data-drag-handle aria-label="섹터 순서 변경" title="드래그하여 위아래 순서 변경" class="drag-handle p-1 -ml-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0">
+            <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+          </button>
           <h2 class="text-base font-bold text-slate-900">고정 급여 · 할부 · 정기구독 관리</h2>
           <span id="recurringCountBadge" class="px-2 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 rounded-full tabular-nums">0건</span>
         </div>
@@ -377,11 +453,35 @@
           </button>
         </div>
       </div>
+      <div id="recurringSummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+        <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/70 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold text-rose-700">이번 달 고정 지출 (할부·구독)</p>
+            <p id="recFixedExpenseSubEl" class="text-[10px] text-rose-600/80 mt-0.5 tabular-nums">0건 반영</p>
+          </div>
+          <span id="recFixedExpenseTotalEl" class="text-base font-extrabold text-rose-700 tabular-nums">0원</span>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold text-emerald-700">이번 달 고정 수입</p>
+            <p id="recFixedIncomeSubEl" class="text-[10px] text-emerald-600/80 mt-0.5 tabular-nums">0건 반영</p>
+          </div>
+          <span id="recFixedIncomeTotalEl" class="text-base font-extrabold text-emerald-700 tabular-nums">0원</span>
+        </div>
+        <div class="p-3 rounded-2xl bg-teal-50/70 border border-teal-200/70 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold text-teal-700">이번 달 고정 저축</p>
+            <p id="recFixedSavingsSubEl" class="text-[10px] text-teal-600/80 mt-0.5 tabular-nums">0건 반영</p>
+          </div>
+          <span id="recFixedSavingsTotalEl" class="text-base font-extrabold text-teal-700 tabular-nums">0원</span>
+        </div>
+      </div>
       <div id="recurringListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       <div id="recurringEmptyState" class="hidden py-5 text-center text-xs text-slate-500">
         등록된 고정 급여, 할부 또는 정기구독 내역이 없습니다. 오른쪽 '고정·할부·구독 추가' 버튼으로 바로 등록하면 가계부에 자동 반영됩니다.
       </div>
     </section>
+      </div>
       </div>
     </div>
 
@@ -524,10 +624,16 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label for="txAmountInput" id="txAmountLabel" class="block text-xs font-semibold text-slate-600">금액 (원)</label>
-            <label id="txRefundWrapper" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
-              <input id="txRefundCheckbox" type="checkbox" class="rounded text-rose-600 focus:ring-rose-500" />
-              <span>결제 취소/환불 (-)</span>
-            </label>
+            <div class="flex items-center gap-3">
+              <label id="txFixedWrapper" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 cursor-pointer">
+                <input id="txFixedCheckbox" type="checkbox" class="rounded text-amber-600 focus:ring-amber-500" />
+                <span>고정비</span>
+              </label>
+              <label id="txRefundWrapper" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
+                <input id="txRefundCheckbox" type="checkbox" class="rounded text-rose-600 focus:ring-rose-500" />
+                <span>결제 취소/환불 (-)</span>
+              </label>
+            </div>
           </div>
           <input id="txAmountInput" type="text" inputmode="numeric" placeholder="예: 10,000" required class="money-input w-full px-3 py-2 text-base font-semibold tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <div class="flex flex-wrap gap-1.5 mt-2">
@@ -873,6 +979,39 @@ grant all on table public.household_sync to anon, authenticated;</pre>
     </div>
   </div>
 
+  <!-- Assets Balance Management Modal -->
+  <div id="assetsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">보유 계좌 · 현재 잔액 관리</h3>
+          <p class="text-xs text-slate-500 mt-0.5">은행·증권·현금 잔액을 수정하면 요약 화면에 즉시 반영됩니다.</p>
+        </div>
+        <button id="closeAssetsModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="assetsManageList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+
+        <form id="addAssetForm" class="pt-3 border-t border-slate-100 space-y-2">
+          <p class="text-xs font-semibold text-slate-600">새 계좌 / 자산 추가</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input id="newAssetNameInput" type="text" maxlength="24" placeholder="계좌명 (예: 하나은행 현잔)" required class="sm:col-span-5 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <select id="newAssetTypeInput" class="sm:col-span-3 px-2.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="bank">입출금</option>
+              <option value="invest">투자·증권</option>
+              <option value="savings">예적금</option>
+              <option value="cash">현금·기타</option>
+            </select>
+            <input id="newAssetBalanceInput" type="text" inputmode="numeric" placeholder="현재 잔액(원)" required class="money-input sm:col-span-4 px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <button type="submit" class="w-full py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition">계좌 추가</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Bulk Edit Modal -->
   <div id="bulkEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-auto">
@@ -925,6 +1064,14 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             </select>
           </div>
         </div>
+        <div>
+          <label for="bulkFixedSelect" class="block text-xs font-semibold text-slate-600 mb-1">고정비 여부</label>
+          <select id="bulkFixedSelect" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="__keep__">변경 안 함</option>
+            <option value="true">고정비로 지정</option>
+            <option value="false">고정비 해제</option>
+          </select>
+        </div>
         <div class="pt-2 flex items-center justify-end gap-2">
           <button type="button" id="cancelBulkEditModalBtn" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">취소</button>
           <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">일괄 적용</button>
@@ -963,6 +1110,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
       const AUTO_RULES_KEY = 'smart_household_budget_autorules_v3';
       const CLOUD_CONFIG_KEY = 'smart_household_budget_cloud_v3';
       const DELETED_IDS_KEY = 'smart_household_budget_deleted_v4';
+      const ASSETS_KEY = 'smart_household_budget_assets_v1';
+      const SECTION_ORDER_KEY = 'smart_household_budget_sec_order_v1';
 
       const TODAY_YEAR = 2026;
       const TODAY_MONTH = 12;
@@ -1019,6 +1168,12 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         { keyword: '치과', category: '의료/건강' },
         { keyword: '넷플릭스', category: '문화/여가' },
         { keyword: '자동차세', category: '세금/보험' }
+      ];
+
+      const DEFAULT_ASSETS = [
+        { id: 'asset-hana', name: '하나은행 현잔', type: 'bank', balance: 3250000 },
+        { id: 'asset-woori-sec', name: '우리투자증권', type: 'invest', balance: 8400000 },
+        { id: 'asset-emerg', name: '비상금 통장', type: 'savings', balance: 1500000 }
       ];
 
       const DEFAULT_SINKING_FUNDS = [
@@ -1102,6 +1257,11 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         cards: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
         members: { ...DEFAULT_MEMBERS },
         sinkingFunds: JSON.parse(JSON.stringify(DEFAULT_SINKING_FUNDS)),
+        assets: JSON.parse(JSON.stringify(DEFAULT_ASSETS)),
+        sectionOrders: {
+          overview: ['secKpi', 'secAssets', 'secCatBudget', 'secCharts'],
+          assets: ['secCardPerf', 'secSinking', 'secRecurring']
+        },
         autoRules: JSON.parse(JSON.stringify(DEFAULT_AUTO_RULES)),
         cloudConfig: { url: '', key: '', room: '' },
         deletedIds: [],
@@ -1175,6 +1335,18 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             if (Array.isArray(p)) state.sinkingFunds = p;
           }
 
+          const savedAssets = localStorage.getItem(ASSETS_KEY);
+          if (savedAssets) {
+            const p = JSON.parse(savedAssets);
+            if (Array.isArray(p)) state.assets = p;
+          }
+
+          const savedSecOrder = localStorage.getItem(SECTION_ORDER_KEY);
+          if (savedSecOrder) {
+            const p = JSON.parse(savedSecOrder);
+            if (p && Array.isArray(p.overview) && Array.isArray(p.assets)) state.sectionOrders = p;
+          }
+
           const savedRules = localStorage.getItem(AUTO_RULES_KEY);
           if (savedRules) {
             const p = JSON.parse(savedRules);
@@ -1242,6 +1414,21 @@ grant all on table public.household_sync to anon, authenticated;</pre>
       function saveCards() { try { localStorage.setItem(CARDS_KEY, JSON.stringify(state.cards)); } catch (e) {} scheduleAutoCloudPush(); }
       function saveMembers() { try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(state.members)); } catch (e) {} scheduleAutoCloudPush(); }
       function saveSinkingFunds() { try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveAssets() { try { localStorage.setItem(ASSETS_KEY, JSON.stringify(state.assets)); } catch (e) {} scheduleAutoCloudPush(); }
+      function saveSectionOrders() { try { localStorage.setItem(SECTION_ORDER_KEY, JSON.stringify(state.sectionOrders)); } catch (e) {} scheduleAutoCloudPush(); }
+
+      function applySectionOrders() {
+        const applyContainer = (containerId, orderArr) => {
+          const container = document.getElementById(containerId);
+          if (!container || !Array.isArray(orderArr)) return;
+          orderArr.forEach(key => {
+            const el = container.querySelector(`:scope > [data-drag-key="${key}"]`);
+            if (el) container.appendChild(el);
+          });
+        };
+        applyContainer('overviewSectionsContainer', state.sectionOrders?.overview);
+        applyContainer('assetsSectionsContainer', state.sectionOrders?.assets);
+      }
       function saveAutoRules() { try { localStorage.setItem(AUTO_RULES_KEY, JSON.stringify(state.autoRules)); } catch (e) {} scheduleAutoCloudPush(); }
       function saveCloudConfig() { try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(state.cloudConfig)); } catch (e) {} updateCloudHeaderIndicator(false); }
 
@@ -1363,7 +1550,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             isRecurring: true,
             repeatType: rule.repeatType,
             repeatBadge,
-            date: `${monthKey}-01`,
+            date: clampDayToMonth(monthKey, rule.day),
             scheduledDay: Number(rule.day) || 1,
             type: rule.type,
             category: rule.category,
@@ -1372,6 +1559,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             memo: rule.memo,
             who: rule.who || 'me',
             isRefund: false,
+            isFixed: Boolean(rule.isFixed),
             sinkingFundId: ''
           });
         });
@@ -1466,7 +1654,9 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         const monthTx = getMonthTransactions(monthKey);
 
+        applySectionOrders();
         renderKPIs(monthTx, monthKey);
+        renderAssetsSection();
         renderSinkingFunds(monthKey);
         renderCardPerformance(monthTx);
         renderCategoryBudgets(monthTx);
@@ -1505,6 +1695,23 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         document.getElementById('totalExpenseEl').textContent = formatKRW(totalExpense);
         document.getElementById('expenseCountEl').textContent = `선반영 ${formatKRW(preReflectedTotal)} + 일반 ${formatKRW(variableTotal)}`;
+
+        const fixedExpenses = generalExpenses.filter(t => t.type === 'expense' && t.isFixed);
+        const fixedTotal = fixedExpenses.reduce((s, t) => s + getEffectiveExpenseAmount(t), 0);
+        const fixedPct = totalExpense > 0 ? Math.round((fixedTotal / totalExpense) * 100) : 0;
+        document.getElementById('totalFixedExpenseEl').textContent = formatKRW(fixedTotal);
+        document.getElementById('fixedExpenseCountEl').textContent = `${fixedExpenses.length}건 · 총 지출의 ${fixedPct}%`;
+
+        const assetsTotal = (state.assets || []).reduce((s, a) => s + Number(a.balance || 0), 0);
+        document.getElementById('totalAssetsBalanceEl').textContent = formatKRW(assetsTotal);
+        if (!state.assets || state.assets.length === 0) {
+          document.getElementById('assetsCountEl').textContent = '계좌를 추가해 보세요';
+        } else {
+          const firstName = state.assets[0].name;
+          document.getElementById('assetsCountEl').textContent = state.assets.length === 1
+            ? `${firstName} 1개 계좌`
+            : `${firstName} 외 ${state.assets.length - 1}개 계좌`;
+        }
 
         const netEl = document.getElementById('netBalanceEl');
         netEl.textContent = (net > 0 ? '+' : '') + formatKRW(net);
@@ -1575,6 +1782,89 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             ? `오늘 권장: 하루 ${formatKRW(Math.floor(remaining / daysLeft))} (${daysLeft}일 남음)`
             : '마감된 월';
         }
+      }
+
+      function getAssetTypeLabel(type) {
+        if (type === 'invest') return { text: '투자·증권', cls: 'bg-violet-50 text-violet-700 border-violet-200/70' };
+        if (type === 'savings') return { text: '예적금', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/70' };
+        if (type === 'cash') return { text: '현금·기타', cls: 'bg-amber-50 text-amber-700 border-amber-200/70' };
+        return { text: '입출금', cls: 'bg-sky-50 text-sky-700 border-sky-200/70' };
+      }
+
+      function renderAssetsSection() {
+        const grid = document.getElementById('assetsGrid');
+        const emptyEl = document.getElementById('assetsEmptyState');
+        const badge = document.getElementById('assetsTotalBadge');
+        if (!grid || !emptyEl || !badge) return;
+
+        const list = state.assets || [];
+        const total = list.reduce((s, a) => s + Number(a.balance || 0), 0);
+        badge.textContent = `총 ${formatKRW(total)}`;
+
+        if (list.length === 0) {
+          grid.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        grid.innerHTML = list.map((acc) => {
+          const tInfo = getAssetTypeLabel(acc.type);
+          const pct = total > 0 ? Math.round((Number(acc.balance || 0) / total) * 100) : 0;
+          return `
+            <div data-drag-key="${escapeHtml(acc.id)}" class="p-3.5 rounded-2xl border border-slate-200/80 bg-white/80 hover:border-sky-300/80 space-y-2 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button type="button" data-drag-handle aria-label="순서 변경" title="드래그하여 순서 변경" class="drag-handle p-1 -ml-1 rounded-md text-slate-400 hover:text-sky-600 hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0">
+                    <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <span class="text-sm font-bold text-slate-900 truncate">${escapeHtml(acc.name)}</span>
+                </div>
+                <span class="px-2 py-0.5 text-[10px] font-semibold border rounded-md shrink-0 ${tInfo.cls}">${tInfo.text}</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 pl-5">
+                <p class="text-lg font-extrabold text-slate-900 tabular-nums">${formatKRW(acc.balance)}</p>
+                <span class="text-[11px] font-semibold text-slate-400 tabular-nums">${pct}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAssetsManageList() {
+        const listEl = document.getElementById('assetsManageList');
+        const list = state.assets || [];
+        if (list.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">등록된 계좌가 없습니다. 아래에서 추가해 보세요.</p>';
+          return;
+        }
+        listEl.innerHTML = list.map((acc, idx) => `
+          <div data-drag-key="${escapeHtml(acc.id)}" class="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2 transition-transform">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-drag-handle aria-label="순서 변경" class="drag-handle p-1 rounded-md text-slate-400 hover:text-sky-600 hover:bg-white cursor-grab active:cursor-grabbing shrink-0">
+                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+              </button>
+              <input type="text" value="${escapeHtml(acc.name)}" data-asset-name-idx="${idx}" maxlength="24" placeholder="계좌명" class="flex-1 min-w-0 px-2.5 py-1 text-xs font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <select data-asset-type-idx="${idx}" class="px-2 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 shrink-0">
+                <option value="bank" ${acc.type === 'bank' ? 'selected' : ''}>입출금</option>
+                <option value="invest" ${acc.type === 'invest' ? 'selected' : ''}>투자·증권</option>
+                <option value="savings" ${acc.type === 'savings' ? 'selected' : ''}>예적금</option>
+                <option value="cash" ${acc.type === 'cash' ? 'selected' : ''}>현금·기타</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5 pl-7">
+              <div class="relative flex-1">
+                <input type="text" inputmode="numeric" value="${escapeHtml(formatMoneyInputVal(acc.balance) || '0')}" data-asset-bal-idx="${idx}" placeholder="잔액" class="money-input w-full pl-2.5 pr-6 py-1 text-xs font-semibold text-right tabular-nums bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <span class="text-[10px] text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">원</span>
+              </div>
+              <button type="button" data-asset-save-idx="${idx}" class="px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100 bg-sky-50 rounded-lg transition shrink-0">저장</button>
+              <button type="button" data-asset-del-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition shrink-0">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
 
       function renderSinkingFunds(monthKey) {
@@ -1802,6 +2092,23 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         badge.textContent = `${state.recurringRules.length}건`;
 
+        const activeRules = state.recurringRules.filter(r => r.startMonth && monthKey >= r.startMonth && (!r.endMonth || monthKey <= r.endMonth));
+        const activeFixedExp = activeRules.filter(r => r.type === 'expense' && r.isFixed);
+        const activeInc = activeRules.filter(r => r.type === 'income');
+        const activeSav = activeRules.filter(r => r.type === 'savings');
+        const expSum = activeFixedExp.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const incSum = activeInc.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const savSum = activeSav.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const effBudget = getEffectiveMonthlyBudget();
+        const expBudgetPct = effBudget > 0 ? Math.round((expSum / effBudget) * 100) : 0;
+
+        document.getElementById('recFixedExpenseTotalEl').textContent = formatKRW(expSum);
+        document.getElementById('recFixedExpenseSubEl').textContent = `${activeFixedExp.length}건 체크됨 · 목표 예산의 ${expBudgetPct}%`;
+        document.getElementById('recFixedIncomeTotalEl').textContent = formatKRW(incSum);
+        document.getElementById('recFixedIncomeSubEl').textContent = `${activeInc.length}건 반영`;
+        document.getElementById('recFixedSavingsTotalEl').textContent = formatKRW(savSum);
+        document.getElementById('recFixedSavingsSubEl').textContent = `${activeSav.length}건 반영`;
+
         if (state.recurringRules.length === 0) {
           container.innerHTML = '';
           emptyEl.classList.remove('hidden');
@@ -1834,13 +2141,16 @@ grant all on table public.household_sync to anon, authenticated;</pre>
                   </div>
                   <div class="min-w-0">
                     <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(rule.memo)}</p>
-                    <p class="text-[11px] text-slate-500 tabular-nums">1일 선반영 (결제 ${rule.day}일) · ${escapeHtml(rule.category)} · ${escapeHtml(getMemberLabel(rule.who))}</p>
+                    <p class="text-[11px] text-slate-500 tabular-nums">매월 ${rule.day}일 가계부 반영 (1일 선반영) · ${escapeHtml(rule.category)} · ${escapeHtml(getMemberLabel(rule.who))}</p>
                   </div>
                 </div>
                 <span class="text-sm font-bold ${isIncome ? 'text-emerald-600' : (isSavings ? 'text-teal-700' : 'text-slate-900')} tabular-nums shrink-0">${isIncome ? '+' : ''}${formatKRW(rule.amount)}</span>
               </div>
-              <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                ${statusBadge}
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  ${statusBadge}
+                  ${rule.type === 'expense' ? `<button type="button" data-rec-action="toggleFixed" data-rule-id="${escapeHtml(rule.id)}" class="px-2 py-0.5 text-[11px] font-semibold rounded-md transition ${rule.isFixed ? 'bg-amber-100 text-amber-800 border border-amber-300/70' : 'bg-slate-100 text-slate-500 hover:bg-amber-50 hover:text-amber-700'}">${rule.isFixed ? '✓ 고정비' : '고정비 지정'}</button>` : ''}
+                </div>
                 <div class="flex items-center gap-1">
                   ${isSub && !rule.endMonth ? `<button type="button" data-rec-action="stop" data-rule-id="${escapeHtml(rule.id)}" class="px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-50 rounded-md transition">종료</button>` : ''}
                   <button type="button" data-rec-action="edit" data-rule-id="${escapeHtml(rule.id)}" class="px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 rounded-md transition">수정</button>
@@ -2074,6 +2384,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             : '';
 
           const savingsTag = isSavings ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 rounded-md shrink-0">저축</span>' : '';
+          const fixedTag = (t.type === 'expense' && t.isFixed) ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/70 rounded-md shrink-0">고정비</span>' : '';
           const refundTag = isRefund ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-md shrink-0">취소/환불</span>' : '';
           const sfObj = t.sinkingFundId ? state.sinkingFunds.find(f => f.id === t.sinkingFundId) : null;
           const sfTag = sfObj ? `<span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 rounded-md shrink-0">${escapeHtml(sfObj.name)} 차감</span>` : '';
@@ -2090,9 +2401,9 @@ grant all on table public.household_sync to anon, authenticated;</pre>
                     <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(t.memo)}</p>
                     <span class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600 rounded-md shrink-0">${escapeHtml(t.category)}</span>
                     <span class="px-2 py-0.5 text-[11px] font-medium ${whoStyle} rounded-md shrink-0">${escapeHtml(whoName)}</span>
-                    ${savingsTag}${repeatTag}${refundTag}${sfTag}
+                    ${savingsTag}${fixedTag}${repeatTag}${refundTag}${sfTag}
                   </div>
-                  <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${escapeHtml(t.date)}${t.isRecurring && t.scheduledDay ? ` (원래 매월 ${t.scheduledDay}일)` : ''} · ${escapeHtml(t.payment || '현대카드')}</p>
+                  <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${escapeHtml(t.date)}${t.isRecurring ? ' (1일 예산 선반영)' : ''} · ${escapeHtml(t.payment || '현대카드')}</p>
                 </div>
               </div>
 
@@ -2160,6 +2471,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         document.getElementById('bulkDateInput').value = '';
         document.getElementById('bulkAmountInput').value = '';
+        document.getElementById('bulkFixedSelect').value = '__keep__';
         document.getElementById('bulkEditModal').classList.remove('hidden');
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
@@ -2248,6 +2560,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         const expBtn = document.getElementById('typeExpenseBtn');
         const incBtn = document.getElementById('typeIncomeBtn');
         const savBtn = document.getElementById('typeSavingsBtn');
+        const fixedWrap = document.getElementById('txFixedWrapper');
         const refundWrap = document.getElementById('txRefundWrapper');
         const sinkingWrap = document.getElementById('txSinkingFundWrapper');
         const baseCls = 'py-1.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
@@ -2257,18 +2570,23 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         if (type === 'expense') {
           expBtn.className = 'py-1.5 text-sm font-semibold rounded-lg bg-white text-rose-600 shadow-sm transition';
+          if (fixedWrap) fixedWrap.classList.remove('hidden');
           refundWrap.classList.remove('hidden');
           sinkingWrap.classList.remove('hidden');
         } else if (type === 'savings') {
           if (savBtn) savBtn.className = 'py-1.5 text-sm font-semibold rounded-lg bg-white text-teal-600 shadow-sm transition';
+          if (fixedWrap) fixedWrap.classList.add('hidden');
           refundWrap.classList.add('hidden');
           sinkingWrap.classList.add('hidden');
+          document.getElementById('txFixedCheckbox').checked = false;
           document.getElementById('txRefundCheckbox').checked = false;
           document.getElementById('txSinkingFundSelect').value = '';
         } else {
           incBtn.className = 'py-1.5 text-sm font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition';
+          if (fixedWrap) fixedWrap.classList.add('hidden');
           refundWrap.classList.add('hidden');
           sinkingWrap.classList.add('hidden');
+          document.getElementById('txFixedCheckbox').checked = false;
           document.getElementById('txRefundCheckbox').checked = false;
           document.getElementById('txSinkingFundSelect').value = '';
         }
@@ -2335,6 +2653,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         const amountInput = document.getElementById('txAmountInput');
         const memoInput = document.getElementById('txMemoInput');
         const endMonthInput = document.getElementById('txEndMonthInput');
+        const fixedChk = document.getElementById('txFixedCheckbox');
         const refundChk = document.getElementById('txRefundCheckbox');
         document.getElementById('autoClassifiedHint').classList.add('hidden');
 
@@ -2353,6 +2672,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           amountInput.value = formatMoneyInputVal(ruleToEdit.amount);
           memoInput.value = ruleToEdit.memo;
           endMonthInput.value = ruleToEdit.endMonth || '';
+          fixedChk.checked = Boolean(ruleToEdit.isFixed);
           refundChk.checked = false;
           setFormRepeatType(ruleToEdit.repeatType);
         } else if (txToEdit) {
@@ -2368,6 +2688,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           dateInput.value = txToEdit.date;
           amountInput.value = formatMoneyInputVal(txToEdit.amount);
           memoInput.value = txToEdit.memo;
+          fixedChk.checked = Boolean(txToEdit.isFixed);
           refundChk.checked = Boolean(txToEdit.isRefund);
           endMonthInput.value = '';
           setFormRepeatType('single');
@@ -2385,6 +2706,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           dateInput.value = `${mKey}-${defaultDay}`;
           amountInput.value = '';
           memoInput.value = '';
+          fixedChk.checked = false;
           refundChk.checked = false;
           endMonthInput.value = addMonthsToKey(mKey, 2);
           setFormRepeatType(initRepeat);
@@ -2548,6 +2870,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           monthlyBudget: state.monthlyBudget,
           categoryBudgets: state.categoryBudgets,
           sinkingFunds: state.sinkingFunds,
+          assets: state.assets,
+          sectionOrders: state.sectionOrders,
           autoRules: state.autoRules,
           cards: state.cards,
           categories: state.categories,
@@ -2617,6 +2941,20 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           }
         }
 
+        if (Array.isArray(data.assets)) {
+          if (mode === 'pull') {
+            if (JSON.stringify(data.assets) !== JSON.stringify(state.assets)) {
+              state.assets = data.assets;
+              try { localStorage.setItem(ASSETS_KEY, JSON.stringify(state.assets)); } catch (e) {}
+              settingsChanged = true;
+            }
+          } else {
+            const existingAssets = new Set((state.assets || []).map(a => a.id));
+            data.assets.forEach(a => { if (a && a.id && !existingAssets.has(a.id)) state.assets.push(a); });
+            try { localStorage.setItem(ASSETS_KEY, JSON.stringify(state.assets)); } catch (e) {}
+          }
+        }
+
         if (Array.isArray(data.sinkingFunds)) {
           if (mode === 'pull') {
             if (JSON.stringify(data.sinkingFunds) !== JSON.stringify(state.sinkingFunds)) {
@@ -2667,6 +3005,11 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           if (data.members && typeof data.members === 'object' && JSON.stringify(data.members) !== JSON.stringify(state.members)) {
             state.members = data.members;
             try { localStorage.setItem(MEMBERS_KEY, JSON.stringify(state.members)); } catch (e) {}
+            settingsChanged = true;
+          }
+          if (data.sectionOrders && Array.isArray(data.sectionOrders.overview) && Array.isArray(data.sectionOrders.assets) && JSON.stringify(data.sectionOrders) !== JSON.stringify(state.sectionOrders)) {
+            state.sectionOrders = data.sectionOrders;
+            try { localStorage.setItem(SECTION_ORDER_KEY, JSON.stringify(state.sectionOrders)); } catch (e) {}
             settingsChanged = true;
           }
         }
@@ -2969,7 +3312,17 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             inp.value = formatted;
           }
         });
-        // Drag-and-drop reordering for cards, fixed/recurring items, categories, sinking funds
+        // Drag-and-drop reordering for page sectors, cards, fixed/recurring items, categories, sinking funds
+        enableDragReorder(document.getElementById('overviewSectionsContainer'), (keys) => {
+          state.sectionOrders.overview = keys;
+          saveSectionOrders();
+          showToast('요약·예산·차트 섹터 순서를 변경했습니다.');
+        });
+        enableDragReorder(document.getElementById('assetsSectionsContainer'), (keys) => {
+          state.sectionOrders.assets = keys;
+          saveSectionOrders();
+          showToast('카드·적립·고정 섹터 순서를 변경했습니다.');
+        });
         enableDragReorder(document.getElementById('cardPerformanceGrid'), (keys) => {
           state.cards = reorderByKeys(state.cards, c => c.name, keys);
           saveCards();
@@ -2988,6 +3341,19 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           saveRecurringRules();
           renderAll();
           showToast('고정비·할부 순서를 변경했습니다.');
+        });
+        enableDragReorder(document.getElementById('assetsGrid'), (keys) => {
+          state.assets = reorderByKeys(state.assets, a => a.id, keys);
+          saveAssets();
+          renderAll();
+          showToast('계좌 순서를 변경했습니다.');
+        });
+        enableDragReorder(document.getElementById('assetsManageList'), (keys) => {
+          state.assets = reorderByKeys(state.assets, a => a.id, keys);
+          saveAssets();
+          renderAssetsManageList();
+          renderAll();
+          showToast('계좌 순서를 변경했습니다.');
         });
         enableDragReorder(document.getElementById('sinkingFundGrid'), (keys) => {
           state.sinkingFunds = reorderByKeys(state.sinkingFunds, f => f.id, keys);
@@ -3132,6 +3498,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const amount = parseMoneyInput(document.getElementById('txAmountInput').value);
           const payment = document.getElementById('txPaymentInput').value;
           const memo = document.getElementById('txMemoInput').value.trim();
+          const isFixed = state.formType === 'expense' && document.getElementById('txFixedCheckbox').checked;
           const isRefund = state.formType === 'expense' && document.getElementById('txRefundCheckbox').checked;
           const sinkingFundId = state.formType === 'expense' ? document.getElementById('txSinkingFundSelect').value : '';
 
@@ -3151,13 +3518,13 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             if (id) {
               const idx = state.transactions.findIndex(t => t.id === id);
               if (idx !== -1) {
-                state.transactions[idx] = { id, date, type: state.formType, category, amount, payment, memo, who: state.formWho, isRefund, sinkingFundId, updatedAt: Date.now() };
+                state.transactions[idx] = { id, date, type: state.formType, category, amount, payment, memo, who: state.formWho, isRefund, isFixed, sinkingFundId, updatedAt: Date.now() };
                 showToast('내역이 수정되었습니다.');
               }
             } else {
               state.transactions.push({
                 id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                date, type: state.formType, category, amount, payment, memo, who: state.formWho, isRefund, sinkingFundId
+                date, type: state.formType, category, amount, payment, memo, who: state.formWho, isRefund, isFixed, sinkingFundId
               });
               if (sinkingFundId) {
                 const sf = state.sinkingFunds.find(f => f.id === sinkingFundId);
@@ -3194,6 +3561,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
               category, amount, payment, memo,
               who: state.formWho,
               day, startMonth, endMonth,
+              isFixed,
               updatedAt: Date.now()
             };
             if (ruleId) {
@@ -3278,8 +3646,9 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const newAmtRaw = document.getElementById('bulkAmountInput').value;
           const newAmt = newAmtRaw ? parseMoneyInput(newAmtRaw) : null;
           const newSf = document.getElementById('bulkSinkingSelect').value;
+          const newFixed = document.getElementById('bulkFixedSelect').value;
 
-          if (!newWho && !newCat && !newPay && !newDate && !newAmt && newSf === '__keep__') {
+          if (!newWho && !newCat && !newPay && !newDate && !newAmt && newSf === '__keep__' && newFixed === '__keep__') {
             showToast('변경할 항목을 하나 이상 선택해주세요.');
             return;
           }
@@ -3303,6 +3672,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             if (newDate) t.date = newDate;
             if (newAmt && newAmt > 0) t.amount = newAmt;
             if (newSf !== '__keep__' && t.type === 'expense') t.sinkingFundId = newSf;
+            if (newFixed !== '__keep__' && t.type === 'expense') t.isFixed = (newFixed === 'true');
             t.updatedAt = now;
             updatedTxCount++;
           });
@@ -3314,6 +3684,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
               if (newCat) r.category = newCat;
               if (newPay) r.payment = newPay;
               if (newAmt && newAmt > 0) r.amount = newAmt;
+              if (newFixed !== '__keep__' && r.type === 'expense') r.isFixed = (newFixed === 'true');
               updatedRecCount++;
             });
             saveRecurringRules();
@@ -3397,7 +3768,13 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           if (!rule) return;
 
           const monthKey = getMonthKey(state.currentYear, state.currentMonth);
-          if (action === 'edit') openTxModal(null, rule);
+          if (action === 'toggleFixed') {
+            rule.isFixed = !rule.isFixed;
+            rule.updatedAt = Date.now();
+            saveRecurringRules();
+            renderAll();
+            showToast(rule.isFixed ? `'${rule.memo}'을(를) 고정비로 지정했습니다.` : `'${rule.memo}' 고정비 지정을 해제했습니다.`);
+          } else if (action === 'edit') openTxModal(null, rule);
           else if (action === 'stop') {
             openConfirm('반복 종료', `'${rule.memo}' 항목을 ${monthKey}까지만 유지하고 다음 달부터 종료할까요?`, () => {
               rule.endMonth = monthKey;
@@ -3413,6 +3790,68 @@ grant all on table public.household_sync to anon, authenticated;</pre>
               showToast('반복 내역이 삭제되었습니다.');
             });
           }
+        });
+
+        // Assets Balance Modal
+        function openAssetsModal() {
+          renderAssetsManageList();
+          document.getElementById('assetsModal').classList.remove('hidden');
+        }
+        document.getElementById('openAssetsModalBtn').addEventListener('click', openAssetsModal);
+        document.getElementById('openAssetsModalFromKpiBtn').addEventListener('click', openAssetsModal);
+        document.getElementById('closeAssetsModalBtn').addEventListener('click', () => document.getElementById('assetsModal').classList.add('hidden'));
+        document.getElementById('assetsModal').addEventListener('click', (e) => {
+          if (e.target.id === 'assetsModal') document.getElementById('assetsModal').classList.add('hidden');
+        });
+        document.getElementById('assetsGrid').addEventListener('click', (e) => {
+          if (e.target.closest('[data-drag-handle]')) return;
+          openAssetsModal();
+        });
+        document.getElementById('assetsManageList').addEventListener('click', (e) => {
+          const saveBtn = e.target.closest('button[data-asset-save-idx]');
+          if (saveBtn) {
+            const idx = Number(saveBtn.getAttribute('data-asset-save-idx'));
+            const item = state.assets[idx];
+            if (!item) return;
+            const name = (document.querySelector(`input[data-asset-name-idx="${idx}"]`)?.value || '').trim();
+            const type = document.querySelector(`select[data-asset-type-idx="${idx}"]`)?.value || 'bank';
+            const balance = parseMoneyInput(document.querySelector(`input[data-asset-bal-idx="${idx}"]`)?.value);
+            if (!name) {
+              showToast('계좌명을 입력해주세요.');
+              return;
+            }
+            state.assets[idx] = { ...item, name, type, balance };
+            saveAssets();
+            renderAssetsManageList();
+            renderAll();
+            showToast(`'${name}' 잔액이 저장되었습니다.`);
+            return;
+          }
+          const delBtn = e.target.closest('button[data-asset-del-idx]');
+          if (!delBtn) return;
+          const idx = Number(delBtn.getAttribute('data-asset-del-idx'));
+          const removed = state.assets.splice(idx, 1)[0];
+          saveAssets();
+          renderAssetsManageList();
+          renderAll();
+          showToast(`'${removed.name}' 계좌가 삭제되었습니다.`);
+        });
+        document.getElementById('addAssetForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('newAssetNameInput').value.trim();
+          const type = document.getElementById('newAssetTypeInput').value || 'bank';
+          const balance = parseMoneyInput(document.getElementById('newAssetBalanceInput').value);
+          if (!name) {
+            showToast('계좌명을 입력해주세요.');
+            return;
+          }
+          state.assets.push({ id: 'asset-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), name, type, balance });
+          saveAssets();
+          document.getElementById('newAssetNameInput').value = '';
+          document.getElementById('newAssetBalanceInput').value = '';
+          renderAssetsManageList();
+          renderAll();
+          showToast(`'${name}' 계좌가 추가되었습니다.`);
         });
 
         // Sinking Fund Modal
@@ -3852,6 +4291,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             state.cards = JSON.parse(JSON.stringify(DEFAULT_CARDS));
             state.members = { ...DEFAULT_MEMBERS };
             state.sinkingFunds = JSON.parse(JSON.stringify(DEFAULT_SINKING_FUNDS));
+            state.assets = JSON.parse(JSON.stringify(DEFAULT_ASSETS));
             state.autoRules = JSON.parse(JSON.stringify(DEFAULT_AUTO_RULES));
             state.currentYear = 2026;
             state.currentMonth = 12;
@@ -3862,6 +4302,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             saveCards();
             saveMembers();
             saveSinkingFunds();
+            saveAssets();
             saveAutoRules();
             renderAll();
             showToast('샘플 데이터가 복원되었습니다.');
