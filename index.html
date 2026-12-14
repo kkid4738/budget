@@ -482,6 +482,12 @@
           <span id="recFixedSavingsTotalEl" class="text-base font-extrabold text-teal-700 tabular-nums">0원</span>
         </div>
       </div>
+      <div id="recurringFilterBar" class="flex flex-wrap items-center gap-1.5 mb-3">
+        <button type="button" data-rec-filter="all" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-900 text-white shadow-sm transition">전체</button>
+        <button type="button" data-rec-filter="installment" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">할부만</button>
+        <button type="button" data-rec-filter="subscription" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">구독만</button>
+        <button type="button" data-rec-filter="other" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">고정수입·저축</button>
+      </div>
       <div id="recurringListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       <div id="recurringEmptyState" class="hidden py-5 text-center text-xs text-slate-500">
         등록된 고정 급여, 할부 또는 정기구독 내역이 없습니다. 오른쪽 '고정·할부·구독 추가' 버튼으로 바로 등록하면 가계부에 자동 반영됩니다.
@@ -1283,6 +1289,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         categoryFilter: 'all',
         cardFilter: 'all',
         catBudgetCollapsed: true,
+        recurringFilter: 'all',
         selectedTxIds: new Set(),
         lastFilteredTxIds: []
       };
@@ -2039,18 +2046,18 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         }
 
         emptyEl.classList.add('hidden');
-        const hasMoreThan6 = activeBudgets.length > 6;
-        const visibleBudgets = (hasMoreThan6 && state.catBudgetCollapsed) ? activeBudgets.slice(0, 6) : activeBudgets;
+        const hasMoreThan9 = activeBudgets.length > 9;
+        const visibleBudgets = (hasMoreThan9 && state.catBudgetCollapsed) ? activeBudgets.slice(0, 9) : activeBudgets;
         if (toggleBtn && footerEl && footerBtn) {
-          if (hasMoreThan6) {
+          if (hasMoreThan9) {
             toggleBtn.classList.remove('hidden');
             footerEl.classList.remove('hidden');
             if (state.catBudgetCollapsed) {
               toggleBtn.innerHTML = `<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>전체 보기 (${activeBudgets.length})</span>`;
-              footerBtn.innerHTML = `<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>나머지 ${activeBudgets.length - 6}개 카테고리 더 보기</span>`;
+              footerBtn.innerHTML = `<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>나머지 ${activeBudgets.length - 9}개 카테고리 더 보기</span>`;
             } else {
-              toggleBtn.innerHTML = `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>6개만 보기</span>`;
-              footerBtn.innerHTML = `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>6개로 간략히 접기</span>`;
+              toggleBtn.innerHTML = `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>9개만 보기</span>`;
+              footerBtn.innerHTML = `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>9개로 간략히 접기</span>`;
             }
           } else {
             toggleBtn.classList.add('hidden');
@@ -2140,14 +2147,32 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         document.getElementById('recFixedSavingsTotalEl').textContent = formatKRW(savSum);
         document.getElementById('recFixedSavingsSubEl').textContent = `${activeSav.length}건 반영`;
 
-        if (state.recurringRules.length === 0) {
+        const filterType = state.recurringFilter || 'all';
+        const filteredRules = state.recurringRules.filter(r => {
+          if (filterType === 'installment') return r.repeatType === 'installment';
+          if (filterType === 'subscription') return r.repeatType === 'subscription' && r.type === 'expense';
+          if (filterType === 'other') return r.type === 'income' || r.type === 'savings';
+          return true;
+        });
+
+        document.querySelectorAll('#recurringFilterBar button[data-rec-filter]').forEach(btn => {
+          const active = btn.getAttribute('data-rec-filter') === filterType;
+          btn.className = active
+            ? 'px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-900 text-white shadow-sm transition'
+            : 'px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        });
+
+        if (filteredRules.length === 0) {
           container.innerHTML = '';
+          emptyEl.textContent = state.recurringRules.length === 0
+            ? "등록된 고정 급여, 할부 또는 정기구독 내역이 없습니다. 오른쪽 '고정·할부·구독 추가' 버튼으로 바로 등록하면 가계부에 자동 반영됩니다."
+            : '선택한 분류에 해당하는 항목이 없습니다.';
           emptyEl.classList.remove('hidden');
           return;
         }
 
         emptyEl.classList.add('hidden');
-        container.innerHTML = state.recurringRules.map(rule => {
+        container.innerHTML = filteredRules.map(rule => {
           const meta = getCategoryMeta(rule.type, rule.category);
           const isSub = rule.repeatType === 'subscription';
           const isEnded = rule.endMonth && monthKey > rule.endMonth;
@@ -3787,6 +3812,15 @@ grant all on table public.household_sync to anon, authenticated;</pre>
               showToast('내역이 삭제되었습니다.');
             });
           }
+        });
+
+        // Recurring filter bar
+        document.getElementById('recurringFilterBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-rec-filter]');
+          if (!btn) return;
+          state.recurringFilter = btn.getAttribute('data-rec-filter') || 'all';
+          renderRecurringList(getMonthKey(state.currentYear, state.currentMonth));
+          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         });
 
         // Recurring list actions
