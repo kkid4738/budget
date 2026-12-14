@@ -295,6 +295,9 @@
           <span id="categoryBudgetMonthBadge" class="px-2 py-0.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-md tabular-nums">2026년 12월</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="toggleCatBudgetCollapseBtn" type="button" class="hidden inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+            <span>전체 보기</span>
+          </button>
           <button id="openAutoRulesModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
             <i data-lucide="wand-2" class="w-3.5 h-3.5 text-indigo-600"></i>
             <span>자동분류 규칙</span>
@@ -309,7 +312,10 @@
           </button>
         </div>
       </div>
-      <div id="categoryBudgetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="categoryBudgetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="catBudgetCollapseFooter" class="hidden mt-3 text-center">
+        <button id="toggleCatBudgetCollapseFooterBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition"></button>
+      </div>
       <div id="categoryBudgetEmpty" class="hidden py-6 text-center text-xs text-slate-500">
         카테고리별 최대 지출 한도를 설정하면 남은 소비금액과 하루 권장 지출액이 자동으로 계산됩니다.
       </div>
@@ -1276,6 +1282,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         typeFilter: 'all',
         categoryFilter: 'all',
         cardFilter: 'all',
+        catBudgetCollapsed: true,
         selectedTxIds: new Set(),
         lastFilteredTxIds: []
       };
@@ -2019,13 +2026,37 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           .map(c => ({ ...c, limit: Number(state.categoryBudgets[c.name] || 0) }))
           .filter(c => c.limit > 0);
 
+        const toggleBtn = document.getElementById('toggleCatBudgetCollapseBtn');
+        const footerEl = document.getElementById('catBudgetCollapseFooter');
+        const footerBtn = document.getElementById('toggleCatBudgetCollapseFooterBtn');
+
         if (activeBudgets.length === 0) {
           grid.innerHTML = '';
           emptyEl.classList.remove('hidden');
+          if (toggleBtn) toggleBtn.classList.add('hidden');
+          if (footerEl) footerEl.classList.add('hidden');
           return;
         }
 
         emptyEl.classList.add('hidden');
+        const hasMoreThan6 = activeBudgets.length > 6;
+        const visibleBudgets = (hasMoreThan6 && state.catBudgetCollapsed) ? activeBudgets.slice(0, 6) : activeBudgets;
+        if (toggleBtn && footerEl && footerBtn) {
+          if (hasMoreThan6) {
+            toggleBtn.classList.remove('hidden');
+            footerEl.classList.remove('hidden');
+            if (state.catBudgetCollapsed) {
+              toggleBtn.innerHTML = `<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>전체 보기 (${activeBudgets.length})</span>`;
+              footerBtn.innerHTML = `<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>나머지 ${activeBudgets.length - 6}개 카테고리 더 보기</span>`;
+            } else {
+              toggleBtn.innerHTML = `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>6개만 보기</span>`;
+              footerBtn.innerHTML = `<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>6개로 간략히 접기</span>`;
+            }
+          } else {
+            toggleBtn.classList.add('hidden');
+            footerEl.classList.add('hidden');
+          }
+        }
         const spentByCat = {};
         const preByCat = {};
         monthTx.filter(t => (t.type === 'expense' || t.type === 'savings') && !t.sinkingFundId).forEach(t => {
@@ -2036,7 +2067,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         const daysLeft = getRemainingDaysInMonth(state.currentYear, state.currentMonth);
 
-        grid.innerHTML = activeBudgets.map(cat => {
+        grid.innerHTML = visibleBudgets.map(cat => {
           const spent = spentByCat[cat.name] || 0;
           const preAmt = preByCat[cat.name] || 0;
           const remaining = cat.limit - spent;
@@ -3963,7 +3994,14 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           showToast('월 지출 예산이 변경되었습니다.');
         });
 
-        // Category Budgets Modal
+        // Category Budgets Collapse Toggle & Modal
+        function toggleCatBudgetCollapse() {
+          state.catBudgetCollapsed = !state.catBudgetCollapsed;
+          renderCategoryBudgets(getMonthTransactions(getMonthKey(state.currentYear, state.currentMonth)));
+          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        }
+        document.getElementById('toggleCatBudgetCollapseBtn').addEventListener('click', toggleCatBudgetCollapse);
+        document.getElementById('toggleCatBudgetCollapseFooterBtn').addEventListener('click', toggleCatBudgetCollapse);
         document.getElementById('openCategoryBudgetModalBtn').addEventListener('click', openCategoryBudgetModal);
         document.getElementById('closeCategoryBudgetModalBtn').addEventListener('click', () => document.getElementById('categoryBudgetModal').classList.add('hidden'));
         document.getElementById('cancelCategoryBudgetModalBtn').addEventListener('click', () => document.getElementById('categoryBudgetModal').classList.add('hidden'));
