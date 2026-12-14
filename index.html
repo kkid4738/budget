@@ -521,7 +521,7 @@
               <span>결제 취소/환불 (-)</span>
             </label>
           </div>
-          <input id="txAmountInput" type="number" min="1" step="1" placeholder="예: 10000" required class="w-full px-3 py-2 text-base font-semibold tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="txAmountInput" type="text" inputmode="numeric" placeholder="예: 10,000" required class="money-input w-full px-3 py-2 text-base font-semibold tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <div class="flex flex-wrap gap-1.5 mt-2">
             <button type="button" data-add-amount="1000" class="quick-amt-btn px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">+1천</button>
             <button type="button" data-add-amount="5000" class="quick-amt-btn px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">+5천</button>
@@ -608,8 +608,8 @@
             <input id="newSinkingStartInput" type="month" required class="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <input id="newSinkingTargetInput" type="number" min="10000" step="10000" placeholder="연간 목표액(원)" required class="px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
-            <input id="newSinkingMonthlyInput" type="number" min="1000" step="1000" placeholder="월 환산액(원)" required class="px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <input id="newSinkingTargetInput" type="text" inputmode="numeric" placeholder="연간 목표액(원)" required class="money-input px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <input id="newSinkingMonthlyInput" type="text" inputmode="numeric" placeholder="월 환산액(원)" required class="money-input px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500" />
             <button type="submit" class="col-span-2 sm:col-span-1 px-3.5 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition">추가</button>
           </div>
         </form>
@@ -652,7 +652,7 @@
       <form id="budgetForm" class="p-5 space-y-4">
         <div>
           <label for="budgetAmountInput" class="block text-xs font-semibold text-slate-600 mb-1">목표 지출 한도 (원)</label>
-          <input id="budgetAmountInput" type="number" min="10000" step="10000" required class="w-full px-3 py-2 text-base font-semibold tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="budgetAmountInput" type="text" inputmode="numeric" placeholder="예: 1,500,000" required class="money-input w-full px-3 py-2 text-base font-semibold tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="flex items-center justify-end gap-2">
           <button type="button" id="cancelBudgetModalBtn" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">취소</button>
@@ -737,7 +737,7 @@
               <option value="debit">체크카드</option>
               <option value="cash">현금/이체</option>
             </select>
-            <input id="newCardTargetInput" type="number" min="0" step="10000" placeholder="목표실적(원)" class="px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="newCardTargetInput" type="text" inputmode="numeric" placeholder="목표실적(원)" class="money-input px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <button type="submit" class="px-3.5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition">추가</button>
           </div>
         </form>
@@ -905,7 +905,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="bulkAmountInput" class="block text-xs font-semibold text-slate-600 mb-1">금액 (원)</label>
-            <input id="bulkAmountInput" type="number" min="1" step="1" placeholder="변경 안 함" class="w-full px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="bulkAmountInput" type="text" inputmode="numeric" placeholder="변경 안 함" class="money-input w-full px-3 py-2 text-sm tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label for="bulkSinkingSelect" class="block text-xs font-semibold text-slate-600 mb-1">지출 출처</label>
@@ -968,6 +968,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           { name: '의료/건강', color: '#14b8a6', icon: 'heart-pulse' },
           { name: '문화/여가', color: '#eab308', icon: 'clapperboard' },
           { name: '세금/보험', color: '#0d9488', icon: 'shield-check' },
+          { name: '저축', color: '#10b981', icon: 'piggy-bank' },
           { name: '기타', color: '#64748b', icon: 'ellipsis' }
         ],
         income: [
@@ -1130,6 +1131,16 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             const p = JSON.parse(savedCats);
             if (p && Array.isArray(p.expense) && Array.isArray(p.income)) state.categories = p;
           }
+          if (!localStorage.getItem('smart_household_budget_savings_cat_v1')) {
+            if (!state.categories.expense.some(c => c.name === '저축')) {
+              const etcIdx = state.categories.expense.findIndex(c => c.name === '기타');
+              const savCat = { name: '저축', color: '#10b981', icon: 'piggy-bank' };
+              if (etcIdx !== -1) state.categories.expense.splice(etcIdx, 0, savCat);
+              else state.categories.expense.push(savCat);
+              localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(state.categories));
+            }
+            localStorage.setItem('smart_household_budget_savings_cat_v1', '1');
+          }
 
           const savedCards = localStorage.getItem(CARDS_KEY);
           if (savedCards) {
@@ -1223,6 +1234,16 @@ grant all on table public.household_sync to anon, authenticated;</pre>
       function formatKRW(num) {
         const n = Math.round(Number(num) || 0);
         return n.toLocaleString('ko-KR') + '원';
+      }
+
+      function parseMoneyInput(val) {
+        const digits = String(val || '').replace(/[^\d]/g, '');
+        return digits ? Number(digits) : 0;
+      }
+
+      function formatMoneyInputVal(num) {
+        const n = Math.round(Number(num) || 0);
+        return n > 0 ? n.toLocaleString('ko-KR') : '';
       }
 
       function escapeHtml(str) {
@@ -2123,7 +2144,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           .filter(t => t.type === 'expense' && !t.sinkingFundId && t.category === category && t.id !== editingTxId && (!editingRuleId || t.ruleId !== editingRuleId))
           .reduce((s, t) => s + getEffectiveExpenseAmount(t), 0);
 
-        const rawInputAmt = Math.max(0, Math.round(Number(document.getElementById('txAmountInput').value) || 0));
+        const rawInputAmt = Math.max(0, parseMoneyInput(document.getElementById('txAmountInput').value));
         const isRefund = document.getElementById('txRefundCheckbox').checked;
         const effectiveInput = isRefund ? -rawInputAmt : rawInputAmt;
         const afterSpent = currentSpent + effectiveInput;
@@ -2150,7 +2171,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         if (!startDate || !endMonth) { summaryEl.textContent = ''; return; }
         const count = diffMonthsInclusive(startDate.slice(0, 7), endMonth);
         if (count < 1) { summaryEl.textContent = '종료 월을 시작 월 이후로 선택하세요'; return; }
-        const amt = Math.round(Number(document.getElementById('txAmountInput').value) || 0);
+        const amt = parseMoneyInput(document.getElementById('txAmountInput').value);
         summaryEl.textContent = amt > 0 ? `${count}개월 · 총 ${formatKRW(amt * count)}` : `${count}개월 반복`;
       }
 
@@ -2272,7 +2293,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           populateCategorySelect(ruleToEdit.type, ruleToEdit.category);
           populateCardSelect(ruleToEdit.payment || state.cards[0]?.name);
           dateInput.value = clampDayToMonth(ruleToEdit.startMonth, ruleToEdit.day);
-          amountInput.value = ruleToEdit.amount;
+          amountInput.value = formatMoneyInputVal(ruleToEdit.amount);
           memoInput.value = ruleToEdit.memo;
           endMonthInput.value = ruleToEdit.endMonth || '';
           refundChk.checked = false;
@@ -2288,7 +2309,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           populateCardSelect(txToEdit.payment || state.cards[0]?.name);
           populateSinkingSelect(txToEdit.sinkingFundId || '');
           dateInput.value = txToEdit.date;
-          amountInput.value = txToEdit.amount;
+          amountInput.value = formatMoneyInputVal(txToEdit.amount);
           memoInput.value = txToEdit.memo;
           refundChk.checked = Boolean(txToEdit.isRefund);
           endMonthInput.value = '';
@@ -2380,7 +2401,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
                 <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(cat.name)}</span>
               </div>
               <div class="relative w-44 shrink-0">
-                <input type="number" min="0" step="10000" data-cat-budget="${escapeHtml(cat.name)}" value="${escapeHtml(val)}" placeholder="한도 없음" class="w-full pr-7 pl-3 py-1.5 text-sm font-semibold text-right tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="text" inputmode="numeric" data-cat-budget="${escapeHtml(cat.name)}" value="${escapeHtml(formatMoneyInputVal(val))}" placeholder="한도 없음" class="money-input w-full pr-7 pl-3 py-1.5 text-sm font-semibold text-right tabular-nums border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 <span class="text-xs text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">원</span>
               </div>
             </div>
@@ -2422,7 +2443,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
                 <option value="debit" ${card.cardType === 'debit' ? 'selected' : ''}>체크</option>
                 <option value="cash" ${card.cardType === 'cash' ? 'selected' : ''}>현금/이체</option>
               </select>
-              <input type="number" min="0" step="10000" value="${escapeHtml(card.target || 0)}" data-card-target-idx="${idx}" placeholder="목표실적" class="col-span-3 px-2 py-1 text-xs text-right tabular-nums bg-white border border-slate-200 rounded-lg" />
+              <input type="text" inputmode="numeric" value="${escapeHtml(card.target ? formatMoneyInputVal(card.target) : '0')}" data-card-target-idx="${idx}" placeholder="목표실적" class="money-input col-span-3 px-2 py-1 text-xs text-right tabular-nums bg-white border border-slate-200 rounded-lg" />
               <div class="col-span-2 flex items-center justify-end gap-1">
                 <button type="button" data-card-save-idx="${idx}" class="px-2 py-1 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg">저장</button>
                 ${state.cards.length > 1 ? `<button type="button" data-card-del-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
@@ -2730,7 +2751,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             setFormWho(who);
             populateCategorySelect(type, category);
             populateCardSelect(card);
-            if (amount > 0) document.getElementById('txAmountInput').value = amount;
+            if (amount > 0) document.getElementById('txAmountInput').value = formatMoneyInputVal(amount);
             document.getElementById('txMemoInput').value = memo;
             document.getElementById('txRefundCheckbox').checked = isRefund;
             updateModalBudgetPreview();
@@ -2860,6 +2881,16 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
       // Event Listeners
       function bindEvents() {
+        document.addEventListener('input', (e) => {
+          const inp = e.target.closest('input.money-input');
+          if (!inp) return;
+          const raw = inp.value;
+          const digits = raw.replace(/[^\d]/g, '');
+          const formatted = digits ? Number(digits).toLocaleString('ko-KR') : '';
+          if (raw !== formatted) {
+            inp.value = formatted;
+          }
+        });
         // Drag-and-drop reordering for cards, fixed/recurring items, categories, sinking funds
         enableDragReorder(document.getElementById('cardPerformanceGrid'), (keys) => {
           state.cards = reorderByKeys(state.cards, c => c.name, keys);
@@ -3006,7 +3037,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           btn.addEventListener('click', () => {
             const add = Number(btn.getAttribute('data-add-amount') || 0);
             const input = document.getElementById('txAmountInput');
-            input.value = Number(input.value || 0) + add;
+            input.value = formatMoneyInputVal(parseMoneyInput(input.value) + add);
             updateModalBudgetPreview();
             updateInstallmentSummary();
           });
@@ -3018,7 +3049,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const ruleId = document.getElementById('txRuleIdInput').value;
           const date = document.getElementById('txDateInput').value;
           const category = document.getElementById('txCategoryInput').value;
-          const amount = Math.round(Number(document.getElementById('txAmountInput').value));
+          const amount = parseMoneyInput(document.getElementById('txAmountInput').value);
           const payment = document.getElementById('txPaymentInput').value;
           const memo = document.getElementById('txMemoInput').value.trim();
           const isRefund = state.formType === 'expense' && document.getElementById('txRefundCheckbox').checked;
@@ -3164,7 +3195,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const newPay = document.getElementById('bulkPaymentSelect').value;
           const newDate = document.getElementById('bulkDateInput').value;
           const newAmtRaw = document.getElementById('bulkAmountInput').value;
-          const newAmt = newAmtRaw ? Math.round(Number(newAmtRaw)) : null;
+          const newAmt = newAmtRaw ? parseMoneyInput(newAmtRaw) : null;
           const newSf = document.getElementById('bulkSinkingSelect').value;
 
           if (!newWho && !newCat && !newPay && !newDate && !newAmt && newSf === '__keep__') {
@@ -3324,8 +3355,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           e.preventDefault();
           const name = document.getElementById('newSinkingNameInput').value.trim();
           const startMonth = document.getElementById('newSinkingStartInput').value;
-          const targetAmount = Math.round(Number(document.getElementById('newSinkingTargetInput').value));
-          const monthlyAmount = Math.round(Number(document.getElementById('newSinkingMonthlyInput').value));
+          const targetAmount = parseMoneyInput(document.getElementById('newSinkingTargetInput').value);
+          const monthlyAmount = parseMoneyInput(document.getElementById('newSinkingMonthlyInput').value);
           if (!name || !startMonth || targetAmount <= 0 || monthlyAmount <= 0) return;
           state.sinkingFunds.push({ id: 'sf-' + Date.now(), name, targetAmount, monthlyAmount, startMonth });
           saveSinkingFunds();
@@ -3366,14 +3397,14 @@ grant all on table public.household_sync to anon, authenticated;</pre>
 
         // Monthly Budget Modal
         document.getElementById('editBudgetBtn').addEventListener('click', () => {
-          document.getElementById('budgetAmountInput').value = state.monthlyBudget;
+          document.getElementById('budgetAmountInput').value = formatMoneyInputVal(state.monthlyBudget);
           document.getElementById('budgetModal').classList.remove('hidden');
         });
         document.getElementById('closeBudgetModalBtn').addEventListener('click', () => document.getElementById('budgetModal').classList.add('hidden'));
         document.getElementById('cancelBudgetModalBtn').addEventListener('click', () => document.getElementById('budgetModal').classList.add('hidden'));
         document.getElementById('budgetForm').addEventListener('submit', (e) => {
           e.preventDefault();
-          const val = Math.round(Number(document.getElementById('budgetAmountInput').value));
+          const val = parseMoneyInput(document.getElementById('budgetAmountInput').value);
           if (isNaN(val) || val < 10000) { showToast('예산은 10,000원 이상으로 설정해주세요.'); return; }
           state.monthlyBudget = val;
           saveBudget();
@@ -3391,7 +3422,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const updated = {};
           document.querySelectorAll('input[data-cat-budget]').forEach(inp => {
             const cat = inp.getAttribute('data-cat-budget');
-            const val = Math.round(Number(inp.value) || 0);
+            const val = parseMoneyInput(inp.value);
             if (val > 0) updated[cat] = val;
           });
           state.categoryBudgets = updated;
@@ -3524,7 +3555,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
             const oldName = state.cards[idx].name;
             const newName = document.querySelector(`input[data-card-name-idx="${idx}"]`).value.trim();
             const newType = document.querySelector(`select[data-card-type-idx="${idx}"]`).value;
-            const newTarget = Math.max(0, Math.round(Number(document.querySelector(`input[data-card-target-idx="${idx}"]`).value) || 0));
+            const newTarget = Math.max(0, parseMoneyInput(document.querySelector(`input[data-card-target-idx="${idx}"]`).value));
             const newBday = Math.min(28, Math.max(1, Math.round(Number(document.querySelector(`input[data-card-bday-idx="${idx}"]`).value) || 14)));
             const track = document.querySelector(`input[data-card-track-idx="${idx}"]`).checked;
             if (!newName) { showToast('카드명을 입력해주세요.'); return; }
@@ -3554,7 +3585,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           e.preventDefault();
           const name = document.getElementById('newCardNameInput').value.trim();
           const cardType = document.getElementById('newCardTypeInput').value;
-          const target = Math.max(0, Math.round(Number(document.getElementById('newCardTargetInput').value) || 0));
+          const target = Math.max(0, parseMoneyInput(document.getElementById('newCardTargetInput').value));
           if (!name) return;
           if (state.cards.some(c => c.name === name)) { showToast('이미 등록된 카드/결제수단입니다.'); return; }
           state.cards.push({ name, cardType, billingDay: 14, target, trackPerformance: true, color: '#4f46e5' });
