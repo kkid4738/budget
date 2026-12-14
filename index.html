@@ -2375,13 +2375,24 @@ alter table household_sync disable row level security;</pre>
         return { changed, addedTx, addedRec };
       }
 
+      function buildSupabaseHeaders(key, extra = {}) {
+        const cleanKey = (key || '').trim();
+        const headers = { 'apikey': cleanKey, ...extra };
+        if (!cleanKey.startsWith('sb_publishable_')) {
+          headers['Authorization'] = `Bearer ${cleanKey}`;
+        }
+        return headers;
+      }
+
       async function cloudPush(silent) {
-        const { url, key, room } = state.cloudConfig;
+        const url = (state.cloudConfig.url || '').trim();
+        const key = (state.cloudConfig.key || '').trim();
+        const room = (state.cloudConfig.room || '').trim();
         const errEl = document.getElementById('cloudErrorText');
         if (!silent && errEl) errEl.classList.add('hidden');
         if (!isCloudConfigured()) {
           if (!silent && errEl) {
-            errEl.textContent = 'https:// 로 시작하는 Supabase URL, Anon Key, 방 ID를 모두 입력해주세요.';
+            errEl.textContent = 'https:// 로 시작하는 Supabase URL, Key, 방 ID를 모두 입력해주세요.';
             errEl.classList.remove('hidden');
           }
           return;
@@ -2392,7 +2403,7 @@ alter table household_sync disable row level security;</pre>
           // Pull latest first so partner's recent items are merged before pushing
           try {
             const pullRes = await fetch(`${cleanUrl}/rest/v1/household_sync?id=eq.${encodeURIComponent(room)}&select=payload`, {
-              headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
+              headers: buildSupabaseHeaders(key)
             });
             if (pullRes.ok) {
               const rows = await pullRes.json();
@@ -2404,19 +2415,22 @@ alter table household_sync disable row level security;</pre>
 
           const res = await fetch(`${cleanUrl}/rest/v1/household_sync`, {
             method: 'POST',
-            headers: {
-              'apikey': key,
-              'Authorization': `Bearer ${key}`,
+            headers: buildSupabaseHeaders(key, {
               'Content-Type': 'application/json',
               'Prefer': 'resolution=merge-duplicates'
-            },
+            }),
             body: JSON.stringify({ id: room, payload: buildSharePayloadObj(), updated_at: new Date().toISOString() })
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           if (!silent) showToast('클라우드에 가계부를 업로드했습니다.');
         } catch (err) {
           if (!silent && errEl) {
-            errEl.textContent = `동기화 실패 (${err.message}). Supabase 테이블(household_sync) 및 RLS 권한을 확인하세요.`;
+            const hint = String(err.message).includes('401')
+              ? 'API Key를 다시 확인해주세요 (Publishable key 또는 Legacy anon key).'
+              : (String(err.message).includes('404')
+                ? 'Supabase SQL Editor에서 household_sync 테이블 생성 SQL을 먼저 실행해주세요.'
+                : 'Supabase 테이블(household_sync) 및 RLS 권한을 확인하세요.');
+            errEl.textContent = `동기화 실패 (${err.message}). ${hint}`;
             errEl.classList.remove('hidden');
           }
         } finally {
@@ -2425,12 +2439,14 @@ alter table household_sync disable row level security;</pre>
       }
 
       async function cloudPull(silent) {
-        const { url, key, room } = state.cloudConfig;
+        const url = (state.cloudConfig.url || '').trim();
+        const key = (state.cloudConfig.key || '').trim();
+        const room = (state.cloudConfig.room || '').trim();
         const errEl = document.getElementById('cloudErrorText');
         if (!silent && errEl) errEl.classList.add('hidden');
         if (!isCloudConfigured()) {
           if (!silent && errEl) {
-            errEl.textContent = 'https:// 로 시작하는 Supabase URL, Anon Key, 방 ID를 모두 입력해주세요.';
+            errEl.textContent = 'https:// 로 시작하는 Supabase URL, Key, 방 ID를 모두 입력해주세요.';
             errEl.classList.remove('hidden');
           }
           return;
@@ -2439,7 +2455,7 @@ alter table household_sync disable row level security;</pre>
         try {
           const cleanUrl = url.replace(/\/$/, '');
           const res = await fetch(`${cleanUrl}/rest/v1/household_sync?id=eq.${encodeURIComponent(room)}&select=payload`, {
-            headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
+            headers: buildSupabaseHeaders(key)
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const rows = await res.json();
@@ -2453,7 +2469,12 @@ alter table household_sync disable row level security;</pre>
           }
         } catch (err) {
           if (!silent && errEl) {
-            errEl.textContent = `불러오기 실패 (${err.message}). URL과 Key를 확인하세요.`;
+            const hint = String(err.message).includes('401')
+              ? 'API Key를 다시 확인해주세요.'
+              : (String(err.message).includes('404')
+                ? 'Supabase SQL Editor에서 household_sync 테이블 생성 SQL을 먼저 실행해주세요.'
+                : 'URL과 Key를 확인하세요.');
+            errEl.textContent = `불러오기 실패 (${err.message}). ${hint}`;
             errEl.classList.remove('hidden');
           }
         } finally {
