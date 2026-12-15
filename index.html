@@ -532,6 +532,10 @@
           <select id="cardFilterSelect" class="px-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="all">모든 결제수단</option>
           </select>
+          <button id="openPasteImportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+            <span>문자·카톡 붙여넣기</span>
+          </button>
           <button id="mobileExportCsvBtn" type="button" class="lg:hidden inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
             <span>CSV</span>
@@ -558,7 +562,7 @@
       </div>
 
       <!-- Transaction Rows -->
-      <div id="transactionListContainer" class="divide-y divide-slate-100"></div>
+      <div id="transactionListContainer"></div>
 
       <!-- Empty State -->
       <div id="transactionEmptyState" class="hidden py-14 px-4 text-center">
@@ -585,11 +589,17 @@
   <!-- Add / Edit Transaction Modal -->
   <div id="txModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-auto">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
         <h3 id="txModalTitle" class="text-base font-bold text-slate-900">내역 추가</h3>
-        <button id="closeTxModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="txModalOpenPasteBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+            <span>문자 붙여넣기</span>
+          </button>
+          <button id="closeTxModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
       <form id="txForm" class="p-5 space-y-3.5">
         <input type="hidden" id="txIdInput" />
@@ -618,6 +628,11 @@
               <label for="txCategoryInput" class="block text-xs font-semibold text-slate-600">카테고리</label>
               <span id="autoClassifiedHint" class="hidden text-[10px] font-semibold text-indigo-600">자동분류됨</span>
             </div>
+            <div class="relative mb-1.5">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="txCategorySearchInput" type="text" placeholder="카테고리 검색..." autocomplete="off" class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            </div>
+            <div id="txCategoryQuickPills" class="hidden flex flex-wrap gap-1 mb-1.5"></div>
             <select id="txCategoryInput" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
           </div>
         </div>
@@ -1089,6 +1104,62 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">일괄 적용</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Paste SMS / KakaoTalk Import Modal -->
+  <div id="pasteImportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">결제 문자 · 카톡 붙여넣기</h3>
+            <p class="text-[11px] text-slate-500">카드 승인 문자나 카톡 알림을 붙여넣으면 날짜·금액·사용처를 자동으로 뽑아옵니다.</p>
+          </div>
+        </div>
+        <button id="closePasteImportModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label for="pasteRawTextarea" class="text-xs font-semibold text-slate-700">알림 내용 붙여넣기 (여러 건 동시 가능)</label>
+            <div class="flex items-center gap-2">
+              <div class="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg text-xs">
+                <button type="button" id="pasteWhoMeBtn" class="px-2.5 py-1 font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition">나</button>
+                <button type="button" id="pasteWhoPartnerBtn" class="px-2.5 py-1 font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">와이프</button>
+              </div>
+              <button type="button" id="clearPasteTextBtn" class="px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition">지우기</button>
+            </div>
+          </div>
+          <textarea id="pasteRawTextarea" rows="4" placeholder="예시:&#10;[Web발신] 현대카드 승인 홍*동 15,800원 일시불 12/14 14:22 스타벅스 강남점&#10;[Web발신] 삼성카드 승인 32,400원 12/15 올리브영" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"></textarea>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <span id="pasteParseCountBadge" class="text-xs font-semibold text-slate-500">붙여넣으면 자동으로 인식됩니다.</span>
+            <button type="button" id="parsePasteTextBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>다시 분석</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="pastePreviewSection" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">인식된 내역 미리보기 (수정 가능)</h4>
+            <span class="text-[11px] text-slate-400">체크된 항목만 등록됩니다</span>
+          </div>
+          <div id="pastePreviewContainer" class="space-y-2"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button type="button" id="cancelPasteImportModalBtn" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">취소</button>
+          <button type="button" id="confirmPasteImportBtn" disabled class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl shadow-sm transition">선택 내역 등록</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2424,56 +2495,106 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         }
 
         emptyEl.classList.add('hidden');
-        container.innerHTML = filtered.map(t => {
-          const isSelected = state.selectedTxIds.has(t.id);
-          const meta = getCategoryMeta(t.type, t.category);
-          const isIncome = t.type === 'income';
-          const isSavings = t.type === 'savings';
-          const isRefund = !isIncome && !isSavings && t.isRefund;
-          const amtSign = (isIncome || isRefund) ? '+' : '-';
-          const amtColor = (isIncome || isRefund) ? 'text-emerald-600' : (isSavings ? 'text-teal-700' : 'text-slate-900');
-          const whoName = getMemberLabel(t.who);
-          const whoStyle = t.who === 'partner' ? 'bg-pink-50 text-pink-700' : 'bg-indigo-50 text-indigo-700';
+        const weekdayNames = ['일', '월', '화', '수', '목', '금', '토'];
+        const dateGroups = [];
+        const groupMap = new Map();
+        filtered.forEach(t => {
+          const dKey = t.date || '날짜 미정';
+          if (!groupMap.has(dKey)) {
+            const grp = { date: dKey, items: [] };
+            groupMap.set(dKey, grp);
+            dateGroups.push(grp);
+          }
+          groupMap.get(dKey).items.push(t);
+        });
 
-          const repeatTag = t.isRecurring
-            ? `<span class="px-2 py-0.5 text-[11px] font-semibold ${t.repeatType === 'installment' ? 'bg-violet-50 text-violet-700' : 'bg-cyan-50 text-cyan-700'} rounded-md shrink-0">${escapeHtml(t.repeatBadge)}</span><span class="px-1.5 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-600 rounded-md shrink-0">1일 선반영</span>`
-            : '';
+        container.innerHTML = dateGroups.map((grp, gIdx) => {
+          let dateLabel = grp.date;
+          const mDate = grp.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (mDate) {
+            const dt = new Date(Number(mDate[1]), Number(mDate[2]) - 1, Number(mDate[3]));
+            const wd = weekdayNames[dt.getDay()];
+            dateLabel = `${Number(mDate[1])}년 ${Number(mDate[2])}월 ${Number(mDate[3])}일 (${wd})`;
+          }
 
-          const savingsTag = isSavings ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 rounded-md shrink-0">저축</span>' : '';
-          const fixedTag = (t.type === 'expense' && t.isFixed) ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/70 rounded-md shrink-0">고정비</span>' : '';
-          const refundTag = isRefund ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-md shrink-0">취소/환불</span>' : '';
-          const sfObj = t.sinkingFundId ? state.sinkingFunds.find(f => f.id === t.sinkingFundId) : null;
-          const sfTag = sfObj ? `<span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 rounded-md shrink-0">${escapeHtml(sfObj.name)} 차감</span>` : '';
+          const dayExpense = grp.items
+            .filter(t => t.type === 'expense' && !t.sinkingFundId)
+            .reduce((s, t) => s + getEffectiveExpenseAmount(t), 0);
+          const dayIncome = grp.items
+            .filter(t => t.type === 'income')
+            .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+          const summaryParts = [];
+          if (dayIncome > 0) summaryParts.push(`<span class="text-emerald-600 font-semibold">+${formatKRW(dayIncome)}</span>`);
+          if (dayExpense > 0) summaryParts.push(`<span class="text-rose-600 font-semibold">-${formatKRW(dayExpense)}</span>`);
+
+          const rowsHtml = grp.items.map(t => {
+            const isSelected = state.selectedTxIds.has(t.id);
+            const meta = getCategoryMeta(t.type, t.category);
+            const isIncome = t.type === 'income';
+            const isSavings = t.type === 'savings';
+            const isRefund = !isIncome && !isSavings && t.isRefund;
+            const amtSign = (isIncome || isRefund) ? '+' : '-';
+            const amtColor = (isIncome || isRefund) ? 'text-emerald-600' : (isSavings ? 'text-teal-700' : 'text-slate-900');
+            const whoName = getMemberLabel(t.who);
+            const whoStyle = t.who === 'partner' ? 'bg-pink-50 text-pink-700' : 'bg-indigo-50 text-indigo-700';
+
+            const repeatTag = t.isRecurring
+              ? `<span class="px-2 py-0.5 text-[11px] font-semibold ${t.repeatType === 'installment' ? 'bg-violet-50 text-violet-700' : 'bg-cyan-50 text-cyan-700'} rounded-md shrink-0">${escapeHtml(t.repeatBadge)}</span><span class="px-1.5 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-600 rounded-md shrink-0">1일 선반영</span>`
+              : '';
+
+            const savingsTag = isSavings ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 rounded-md shrink-0">저축</span>' : '';
+            const fixedTag = (t.type === 'expense' && t.isFixed) ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/70 rounded-md shrink-0">고정비</span>' : '';
+            const refundTag = isRefund ? '<span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-md shrink-0">취소/환불</span>' : '';
+            const sfObj = t.sinkingFundId ? state.sinkingFunds.find(f => f.id === t.sinkingFundId) : null;
+            const sfTag = sfObj ? `<span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 rounded-md shrink-0">${escapeHtml(sfObj.name)} 차감</span>` : '';
+
+            return `
+              <div class="px-5 py-3.5 flex items-center justify-between gap-3 ${isSelected ? 'bg-indigo-50/60' : 'hover:bg-slate-50/80'} transition group" data-tx-id="${escapeHtml(t.id)}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <input type="checkbox" data-tx-select="${escapeHtml(t.id)}" ${isSelected ? 'checked' : ''} aria-label="항목 선택" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" />
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: ${meta.color}18; color: ${meta.color}">
+                    <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(t.memo)}</p>
+                      <span class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600 rounded-md shrink-0">${escapeHtml(t.category)}</span>
+                      <span class="px-2 py-0.5 text-[11px] font-medium ${whoStyle} rounded-md shrink-0">${escapeHtml(whoName)}</span>
+                      ${savingsTag}${fixedTag}${repeatTag}${refundTag}${sfTag}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${escapeHtml(t.date)}${t.isRecurring ? ' (1일 예산 선반영)' : ''} · ${escapeHtml(t.payment || '현대카드')}</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="text-sm sm:text-base font-bold tabular-nums ${amtColor}">${amtSign}${formatKRW(t.amount)}</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-action="edit" data-id="${escapeHtml(t.id)}" aria-label="수정" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-action="delete" data-id="${escapeHtml(t.id)}" aria-label="삭제" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
 
           return `
-            <div class="px-5 py-3.5 flex items-center justify-between gap-3 ${isSelected ? 'bg-indigo-50/60' : 'hover:bg-slate-50/80'} transition group" data-tx-id="${escapeHtml(t.id)}">
-              <div class="flex items-center gap-3 min-w-0">
-                <input type="checkbox" data-tx-select="${escapeHtml(t.id)}" ${isSelected ? 'checked' : ''} aria-label="항목 선택" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0" />
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: ${meta.color}18; color: ${meta.color}">
-                  <i data-lucide="${meta.icon}" class="w-5 h-5"></i>
+            <div class="${gIdx > 0 ? 'border-t-2 border-slate-300/90' : ''}">
+              <div class="px-5 py-2 bg-slate-100/95 border-b border-slate-200/90 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-1.5 h-4 rounded-full bg-indigo-500 inline-block"></span>
+                  <span class="text-xs sm:text-sm font-bold text-slate-800 tabular-nums">${escapeHtml(dateLabel)}</span>
+                  <span class="text-[11px] font-medium text-slate-500">${grp.items.length}건</span>
                 </div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(t.memo)}</p>
-                    <span class="px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600 rounded-md shrink-0">${escapeHtml(t.category)}</span>
-                    <span class="px-2 py-0.5 text-[11px] font-medium ${whoStyle} rounded-md shrink-0">${escapeHtml(whoName)}</span>
-                    ${savingsTag}${fixedTag}${repeatTag}${refundTag}${sfTag}
-                  </div>
-                  <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${escapeHtml(t.date)}${t.isRecurring ? ' (1일 예산 선반영)' : ''} · ${escapeHtml(t.payment || '현대카드')}</p>
+                <div class="flex items-center gap-2.5 text-xs tabular-nums">
+                  ${summaryParts.join('')}
                 </div>
               </div>
-
-              <div class="flex items-center gap-3 shrink-0">
-                <span class="text-sm sm:text-base font-bold tabular-nums ${amtColor}">${amtSign}${formatKRW(t.amount)}</span>
-                <div class="flex items-center gap-1">
-                  <button type="button" data-action="edit" data-id="${escapeHtml(t.id)}" aria-label="수정" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">
-                    <i data-lucide="pencil" class="w-4 h-4"></i>
-                  </button>
-                  <button type="button" data-action="delete" data-id="${escapeHtml(t.id)}" aria-label="삭제" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </div>
+              <div class="divide-y divide-slate-100">${rowsHtml}</div>
             </div>
           `;
         }).join('');
@@ -2591,11 +2712,34 @@ grant all on table public.household_sync to anon, authenticated;</pre>
       }
 
       // Modal Helpers
-      function populateCategorySelect(type, selectedCategory) {
+      function populateCategorySelect(type, selectedCategory, searchQuery) {
         const select = document.getElementById('txCategoryInput');
+        const pillsEl = document.getElementById('txCategoryQuickPills');
         const list = state.categories[type] || [];
-        select.innerHTML = list.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
-        if (selectedCategory && list.some(c => c.name === selectedCategory)) select.value = selectedCategory;
+        const q = (searchQuery || '').trim().toLowerCase();
+        const filtered = q ? list.filter(c => c.name.toLowerCase().includes(q)) : list;
+        const displayList = filtered.length > 0 ? filtered : list;
+        select.innerHTML = displayList.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+        if (selectedCategory && displayList.some(c => c.name === selectedCategory)) {
+          select.value = selectedCategory;
+        } else if (displayList.length > 0) {
+          select.value = displayList[0].name;
+        }
+        if (pillsEl) {
+          if (q && filtered.length > 0) {
+            pillsEl.classList.remove('hidden');
+            pillsEl.innerHTML = filtered.slice(0, 8).map(c => {
+              const isAct = select.value === c.name;
+              return `<button type="button" data-cat-pick="${escapeHtml(c.name)}" class="px-2 py-0.5 text-[11px] font-semibold rounded-md border transition ${isAct ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">${escapeHtml(c.name)}</button>`;
+            }).join('');
+          } else if (q && filtered.length === 0) {
+            pillsEl.classList.remove('hidden');
+            pillsEl.innerHTML = '<span class="text-[11px] text-rose-500 font-medium">일치하는 카테고리가 없습니다.</span>';
+          } else {
+            pillsEl.classList.add('hidden');
+            pillsEl.innerHTML = '';
+          }
+        }
       }
 
       function populateCardSelect(selectedCard) {
@@ -2646,6 +2790,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           document.getElementById('txRefundCheckbox').checked = false;
           document.getElementById('txSinkingFundSelect').value = '';
         }
+        const catSearchEl = document.getElementById('txCategorySearchInput');
+        if (catSearchEl) catSearchEl.value = '';
         populateCategorySelect(type);
         updateModalBudgetPreview();
       }
@@ -2712,6 +2858,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         const fixedChk = document.getElementById('txFixedCheckbox');
         const refundChk = document.getElementById('txRefundCheckbox');
         document.getElementById('autoClassifiedHint').classList.add('hidden');
+        const catSearchEl = document.getElementById('txCategorySearchInput');
+        if (catSearchEl) catSearchEl.value = '';
 
         populateSinkingSelect('');
 
@@ -3529,6 +3677,25 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           document.getElementById('autoClassifiedHint').classList.add('hidden');
           updateModalBudgetPreview();
         });
+
+        document.getElementById('txCategorySearchInput').addEventListener('input', (e) => {
+          const q = e.target.value;
+          const prevVal = document.getElementById('txCategoryInput').value;
+          populateCategorySelect(state.formType, prevVal, q);
+          if (q.trim()) state.manualCategoryPicked = true;
+          updateModalBudgetPreview();
+        });
+
+        document.getElementById('txCategoryQuickPills').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cat-pick]');
+          if (!btn) return;
+          const picked = btn.getAttribute('data-cat-pick');
+          document.getElementById('txCategorySearchInput').value = '';
+          populateCategorySelect(state.formType, picked, '');
+          state.manualCategoryPicked = true;
+          document.getElementById('autoClassifiedHint').classList.add('hidden');
+          updateModalBudgetPreview();
+        });
         document.getElementById('txDateInput').addEventListener('change', () => { updateModalBudgetPreview(); updateInstallmentSummary(); });
         document.getElementById('txAmountInput').addEventListener('input', () => { updateModalBudgetPreview(); updateInstallmentSummary(); });
         document.getElementById('txRefundCheckbox').addEventListener('change', updateModalBudgetPreview);
@@ -3751,6 +3918,290 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           document.getElementById('bulkEditModal').classList.add('hidden');
           renderAll();
           showToast(`${updatedTxCount + updatedRecCount}건의 내역을 일괄 수정했습니다.`);
+        });
+
+        // SMS / KakaoTalk Paste Import
+        let pasteParsedItems = [];
+        let pasteWho = 'me';
+
+        function setPasteWho(who) {
+          pasteWho = who === 'partner' ? 'partner' : 'me';
+          const meBtn = document.getElementById('pasteWhoMeBtn');
+          const pBtn = document.getElementById('pasteWhoPartnerBtn');
+          if (pasteWho === 'me') {
+            meBtn.className = 'px-2.5 py-1 font-semibold rounded-md bg-white text-indigo-600 shadow-sm transition';
+            pBtn.className = 'px-2.5 py-1 font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+          } else {
+            pBtn.className = 'px-2.5 py-1 font-semibold rounded-md bg-white text-pink-600 shadow-sm transition';
+            meBtn.className = 'px-2.5 py-1 font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+          }
+        }
+
+        function detectCardFromText(text) {
+          const lower = text.toLowerCase();
+          const cardList = state.cards || [];
+          for (let i = 0; i < cardList.length; i++) {
+            const cName = cardList[i].name;
+            const shortKey = cName.replace(/카드|페이|체크/g, '').trim().toLowerCase();
+            if (lower.includes(cName.toLowerCase()) || (shortKey.length >= 2 && lower.includes(shortKey))) {
+              return cName;
+            }
+          }
+          if (lower.includes('kb') || lower.includes('국민')) {
+            const m = cardList.find(c => /국민|kb/i.test(c.name));
+            if (m) return m.name;
+          }
+          return cardList[0] ? cardList[0].name : '현대카드';
+        }
+
+        function parsePaymentMessages(raw) {
+          const text = (raw || '').trim();
+          if (!text) return [];
+
+          let chunks = text
+            .split(/(?=\[Web발신\]|\[국외발신\]|\[카카오페이\])/g)
+            .flatMap(c => c.split(/\n\s*\n+/))
+            .map(s => s.trim())
+            .filter(Boolean);
+
+          const finalBlocks = [];
+          chunks.forEach(chunk => {
+            const lines = chunk.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const amountLines = lines.filter(l => /[\d,]+\s*원/.test(l) && !/^(잔액|누적|한도|잔여)/.test(l));
+            if (amountLines.length > 1) {
+              lines.forEach(l => {
+                if (/[\d,]+\s*원/.test(l)) finalBlocks.push(l);
+              });
+            } else {
+              finalBlocks.push(chunk);
+            }
+          });
+
+          const todayObj = new Date();
+          const pad2 = n => String(n).padStart(2, '0');
+          const defaultDate = `${todayObj.getFullYear()}-${pad2(todayObj.getMonth() + 1)}-${pad2(todayObj.getDate())}`;
+          const fallbackYear = state.currentYear || todayObj.getFullYear();
+
+          const results = [];
+          finalBlocks.forEach((block, idx) => {
+            const cleanedForAmt = block
+              .replace(/(?:잔액|누적|한도|잔여|포인트|마일리지)[:\s]*[\d,]+\s*원/g, ' ')
+              .replace(/\d{4}[*-]?\*{2,4}/g, ' ');
+            const amtMatch = cleanedForAmt.match(/([\d,]{1,12})\s*원/);
+            if (!amtMatch) return;
+            const amount = Number(amtMatch[1].replace(/,/g, ''));
+            if (!amount || amount <= 0) return;
+
+            let dateStr = defaultDate;
+            const ymd = block.match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+            const mdSlash = block.match(/(?:^|\s)(\d{1,2})[./](\d{1,2})(?:\s|\(|$)/);
+            const mdKor = block.match(/(\d{1,2})월\s*(\d{1,2})일/);
+            if (ymd) {
+              dateStr = `${ymd[1]}-${pad2(ymd[2])}-${pad2(ymd[3])}`;
+            } else if (mdSlash) {
+              const m = Number(mdSlash[1]);
+              const d = Number(mdSlash[2]);
+              if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+                dateStr = `${fallbackYear}-${pad2(m)}-${pad2(d)}`;
+              }
+            } else if (mdKor) {
+              const m = Number(mdKor[1]);
+              const d = Number(mdKor[2]);
+              if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+                dateStr = `${fallbackYear}-${pad2(m)}-${pad2(d)}`;
+              }
+            }
+
+            const isRefund = /취소|환불|승인취소/.test(block);
+            const payment = detectCardFromText(block);
+
+            let memo = block
+              .replace(/\[(?:Web발신|국외발신|카카오페이|카드)\]/gi, ' ')
+              .replace(/(?:현대|삼성|신한|국민|KB|롯데|하나|우리|농협|NH|비씨|BC|카카오|토스|네이버)(?:카드|페이|체크|은행)?/gi, ' ')
+              .replace(/\(?\d{4}\)?/g, ' ')
+              .replace(/[가-힣]\*[가-힣]?/g, ' ')
+              .replace(/\d{4}[./-]\d{1,2}[./-]\d{1,2}/g, ' ')
+              .replace(/\d{1,2}[./]\d{1,2}/g, ' ')
+              .replace(/\d{1,2}월\s*\d{1,2}일/g, ' ')
+              .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ')
+              .replace(/(?:잔액|누적|한도|잔여)[:\s]*[\d,]+\s*원/g, ' ')
+              .replace(/[\d,]+\s*원/g, ' ')
+              .replace(/(?:승인취소|승인|결제|출금|입금|일시불|\d+개월|할부|취소|환불|체크|신용|해외|국내|사용|님)/g, ' ')
+              .replace(/[\|\/:*()\[\]]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+
+            if (!memo) memo = '결제 내역';
+            if (memo.length > 45) memo = memo.slice(0, 45).trim();
+
+            const expCats = (state.categories && state.categories.expense) ? state.categories.expense : [];
+            const matchedCat = matchAutoCategory(memo);
+            const category = (matchedCat && expCats.some(c => c.name === matchedCat))
+              ? matchedCat
+              : (expCats[0] ? expCats[0].name : '식비');
+
+            results.push({
+              id: `paste_${idx}_${Date.now()}`,
+              checked: true,
+              date: dateStr,
+              memo,
+              amount,
+              category,
+              payment,
+              isRefund
+            });
+          });
+          return results;
+        }
+
+        function renderPastePreview() {
+          const sec = document.getElementById('pastePreviewSection');
+          const container = document.getElementById('pastePreviewContainer');
+          const badge = document.getElementById('pasteParseCountBadge');
+          const confirmBtn = document.getElementById('confirmPasteImportBtn');
+
+          if (pasteParsedItems.length === 0) {
+            sec.classList.add('hidden');
+            container.innerHTML = '';
+            const rawVal = document.getElementById('pasteRawTextarea').value.trim();
+            badge.textContent = rawVal ? '금액(원)을 포함한 결제 내역을 찾지 못했습니다.' : '붙여넣으면 자동으로 인식됩니다.';
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = '선택 내역 등록';
+            return;
+          }
+
+          sec.classList.remove('hidden');
+          const checkedCount = pasteParsedItems.filter(x => x.checked).length;
+          badge.textContent = `${pasteParsedItems.length}건 인식됨 (선택 ${checkedCount}건)`;
+          confirmBtn.disabled = checkedCount === 0;
+          confirmBtn.textContent = checkedCount > 0 ? `${checkedCount}건 일괄 등록` : '선택 내역 등록';
+
+          const catOptions = (state.categories.expense || []).map(c => c.name);
+          const cardOptions = (state.cards || []).map(c => c.name);
+
+          container.innerHTML = pasteParsedItems.map((item, idx) => `
+            <div class="p-3 rounded-xl border ${item.checked ? 'border-indigo-200 bg-indigo-50/30' : 'border-slate-200 bg-slate-50/50 opacity-60'} space-y-2" data-paste-idx="${idx}">
+              <div class="flex items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" data-paste-field="checked" data-idx="${idx}" ${item.checked ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span class="text-xs font-bold text-slate-700">#${idx + 1}</span>
+                  ${item.isRefund ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 rounded">취소/환불</span>' : ''}
+                </label>
+                <input type="date" data-paste-field="date" data-idx="${idx}" value="${escapeHtml(item.date)}" class="px-2 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="text" data-paste-field="memo" data-idx="${idx}" value="${escapeHtml(item.memo)}" placeholder="사용처" class="sm:col-span-4 px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="text" inputmode="numeric" data-paste-field="amount" data-idx="${idx}" value="${escapeHtml(formatMoneyInputVal(item.amount))}" placeholder="금액" class="money-input sm:col-span-3 px-2.5 py-1.5 text-xs font-bold tabular-nums border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <select data-paste-field="category" data-idx="${idx}" class="sm:col-span-3 px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  ${catOptions.map(c => `<option value="${escapeHtml(c)}" ${item.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                </select>
+                <select data-paste-field="payment" data-idx="${idx}" class="sm:col-span-2 px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  ${cardOptions.map(c => `<option value="${escapeHtml(c)}" ${item.payment === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        function openPasteImportModal() {
+          setPasteWho('me');
+          const meBtn = document.getElementById('pasteWhoMeBtn');
+          const pBtn = document.getElementById('pasteWhoPartnerBtn');
+          if (meBtn) meBtn.textContent = state.members.me || '나';
+          if (pBtn) pBtn.textContent = state.members.partner || '와이프';
+          document.getElementById('pasteImportModal').classList.remove('hidden');
+          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+          setTimeout(() => document.getElementById('pasteRawTextarea').focus(), 50);
+        }
+
+        function closePasteImportModal() {
+          document.getElementById('pasteImportModal').classList.add('hidden');
+        }
+
+        function runPasteParse() {
+          const raw = document.getElementById('pasteRawTextarea').value;
+          pasteParsedItems = parsePaymentMessages(raw);
+          renderPastePreview();
+        }
+
+        document.getElementById('openPasteImportBtn').addEventListener('click', openPasteImportModal);
+        document.getElementById('txModalOpenPasteBtn').addEventListener('click', () => {
+          closeTxModal();
+          openPasteImportModal();
+        });
+        document.getElementById('closePasteImportModalBtn').addEventListener('click', closePasteImportModal);
+        document.getElementById('cancelPasteImportModalBtn').addEventListener('click', closePasteImportModal);
+        document.getElementById('pasteImportModal').addEventListener('click', (e) => {
+          if (e.target.id === 'pasteImportModal') closePasteImportModal();
+        });
+        document.getElementById('pasteWhoMeBtn').addEventListener('click', () => setPasteWho('me'));
+        document.getElementById('pasteWhoPartnerBtn').addEventListener('click', () => setPasteWho('partner'));
+        document.getElementById('parsePasteTextBtn').addEventListener('click', runPasteParse);
+        document.getElementById('clearPasteTextBtn').addEventListener('click', () => {
+          document.getElementById('pasteRawTextarea').value = '';
+          pasteParsedItems = [];
+          renderPastePreview();
+        });
+        document.getElementById('pasteRawTextarea').addEventListener('input', runPasteParse);
+        document.getElementById('pasteRawTextarea').addEventListener('paste', () => setTimeout(runPasteParse, 20));
+
+        document.getElementById('pastePreviewContainer').addEventListener('input', (e) => {
+          const el = e.target;
+          const idx = Number(el.getAttribute('data-idx'));
+          const field = el.getAttribute('data-paste-field');
+          if (Number.isNaN(idx) || !pasteParsedItems[idx] || !field) return;
+          if (field === 'memo') pasteParsedItems[idx].memo = el.value;
+          else if (field === 'amount') pasteParsedItems[idx].amount = parseMoneyInput(el.value);
+        });
+
+        document.getElementById('pastePreviewContainer').addEventListener('change', (e) => {
+          const el = e.target;
+          const idx = Number(el.getAttribute('data-idx'));
+          const field = el.getAttribute('data-paste-field');
+          if (Number.isNaN(idx) || !pasteParsedItems[idx] || !field) return;
+          if (field === 'checked') {
+            pasteParsedItems[idx].checked = el.checked;
+            renderPastePreview();
+          } else if (field === 'date') pasteParsedItems[idx].date = el.value;
+          else if (field === 'category') pasteParsedItems[idx].category = el.value;
+          else if (field === 'payment') pasteParsedItems[idx].payment = el.value;
+        });
+
+        document.getElementById('confirmPasteImportBtn').addEventListener('click', () => {
+          const selected = pasteParsedItems.filter(x => x.checked && x.amount > 0 && x.date);
+          if (selected.length === 0) {
+            showToast('등록할 유효한 내역을 선택해주세요.');
+            return;
+          }
+          const now = Date.now();
+          selected.forEach((item, i) => {
+            state.transactions.push({
+              id: `tx_${now}_p${i}_${Math.random().toString(36).slice(2, 6)}`,
+              type: 'expense',
+              who: pasteWho,
+              date: item.date,
+              category: item.category,
+              memo: (item.memo || '결제 내역').trim(),
+              payment: item.payment || (state.cards[0] ? state.cards[0].name : '현대카드'),
+              amount: Number(item.amount),
+              isFixed: false,
+              isRefund: Boolean(item.isRefund),
+              sinkingFundId: '',
+              updatedAt: now + i
+            });
+          });
+          saveTransactions();
+          const lastDate = selected[0].date;
+          if (lastDate && /^\d{4}-\d{2}-\d{2}$/.test(lastDate)) {
+            state.currentYear = Number(lastDate.slice(0, 4));
+            state.currentMonth = Number(lastDate.slice(5, 7));
+          }
+          document.getElementById('pasteRawTextarea').value = '';
+          pasteParsedItems = [];
+          renderPastePreview();
+          closePasteImportModal();
+          renderAll();
+          showToast(`${selected.length}건의 결제 내역을 가계부에 등록했습니다!`);
         });
 
         document.getElementById('transactionListContainer').addEventListener('change', (e) => {
