@@ -2915,8 +2915,9 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           setFormWho('me');
           populateCardSelect(state.cards[0]?.name);
           const mKey = getMonthKey(state.currentYear, state.currentMonth);
-          const defaultDay = (state.currentYear === 2026 && state.currentMonth === 12) ? '12' : '01';
-          dateInput.value = `${mKey}-${defaultDay}`;
+          const todayObj = new Date();
+          const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+          dateInput.value = todayStr;
           amountInput.value = '';
           memoInput.value = '';
           fixedChk.checked = false;
@@ -3366,7 +3367,9 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const category = params.get('category') || autoCat || (type === 'income' ? '급여' : '식비');
           const card = params.get('card') || state.cards[0]?.name || '현대카드';
           const who = params.get('who') === 'partner' || params.get('who') === state.members.partner ? 'partner' : 'me';
-          const date = params.get('date') || `${getMonthKey(state.currentYear, state.currentMonth)}-12`;
+          const todayObj = new Date();
+          const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+          const date = params.get('date') || todayStr;
           const isRefund = params.get('refund') === '1';
           const autoSave = params.get('auto') === '1';
 
