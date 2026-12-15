@@ -757,6 +757,10 @@
         </button>
       </div>
       <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-600">등록된 적립 항목</span>
+          <button id="clearAllSinkingBtn" type="button" class="px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition">전체 비우기</button>
+        </div>
         <div id="sinkingManageList" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
 
         <form id="addSinkingForm" class="pt-3 border-t border-slate-100 space-y-2.5">
@@ -3175,29 +3179,31 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         }
 
         if (Array.isArray(data.assets)) {
+          const remoteAssets = data.assets.filter(a => a && a.id && !deletedSet.has(a.id));
           if (mode === 'pull') {
-            if (JSON.stringify(data.assets) !== JSON.stringify(state.assets)) {
-              state.assets = data.assets;
+            if (JSON.stringify(remoteAssets) !== JSON.stringify(state.assets)) {
+              state.assets = remoteAssets;
               try { localStorage.setItem(ASSETS_KEY, JSON.stringify(state.assets)); } catch (e) {}
               settingsChanged = true;
             }
           } else {
             const existingAssets = new Set((state.assets || []).map(a => a.id));
-            data.assets.forEach(a => { if (a && a.id && !existingAssets.has(a.id)) state.assets.push(a); });
+            remoteAssets.forEach(a => { if (!existingAssets.has(a.id)) state.assets.push(a); });
             try { localStorage.setItem(ASSETS_KEY, JSON.stringify(state.assets)); } catch (e) {}
           }
         }
 
         if (Array.isArray(data.sinkingFunds)) {
+          const remoteSf = data.sinkingFunds.filter(s => s && s.id && !deletedSet.has(s.id));
           if (mode === 'pull') {
-            if (JSON.stringify(data.sinkingFunds) !== JSON.stringify(state.sinkingFunds)) {
-              state.sinkingFunds = data.sinkingFunds;
+            if (JSON.stringify(remoteSf) !== JSON.stringify(state.sinkingFunds)) {
+              state.sinkingFunds = remoteSf;
               try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {}
               settingsChanged = true;
             }
           } else {
             const existingSf = new Set(state.sinkingFunds.map(s => s.id));
-            data.sinkingFunds.forEach(s => { if (s && s.id && !existingSf.has(s.id)) state.sinkingFunds.push(s); });
+            remoteSf.forEach(s => { if (!existingSf.has(s.id)) state.sinkingFunds.push(s); });
             try { localStorage.setItem(SINKING_KEY, JSON.stringify(state.sinkingFunds)); } catch (e) {}
           }
         }
@@ -4414,6 +4420,7 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           if (!delBtn) return;
           const idx = Number(delBtn.getAttribute('data-asset-del-idx'));
           const removed = state.assets.splice(idx, 1)[0];
+          if (removed && removed.id) markDeletedId(removed.id);
           saveAssets();
           renderAssetsManageList();
           renderAll();
@@ -4469,10 +4476,25 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           if (!delBtn) return;
           const idx = Number(delBtn.getAttribute('data-sf-del-idx'));
           const removed = state.sinkingFunds.splice(idx, 1)[0];
+          if (removed && removed.id) markDeletedId(removed.id);
           saveSinkingFunds();
           renderSinkingManageList();
           renderAll();
           showToast(`'${removed.name}' 적립 항목이 삭제되었습니다.`);
+        });
+        document.getElementById('clearAllSinkingBtn').addEventListener('click', () => {
+          if (state.sinkingFunds.length === 0) {
+            showToast('삭제할 나누기통장 항목이 없습니다.');
+            return;
+          }
+          openConfirmModal('나누기통장 전체 삭제', `등록된 나누기통장 ${state.sinkingFunds.length}건을 모두 삭제할까요?`, () => {
+            state.sinkingFunds.forEach(f => { if (f && f.id) markDeletedId(f.id); });
+            state.sinkingFunds = [];
+            saveSinkingFunds();
+            renderSinkingManageList();
+            renderAll();
+            showToast('나누기통장 항목을 모두 삭제했습니다.');
+          });
         });
         document.getElementById('addSinkingForm').addEventListener('submit', (e) => {
           e.preventDefault();
