@@ -589,7 +589,7 @@
 
   <!-- Add / Edit Transaction Modal -->
   <div id="txModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-auto">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-visible my-auto">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
         <h3 id="txModalTitle" class="text-base font-bold text-slate-900">내역 추가</h3>
         <div class="flex items-center gap-1.5">
@@ -624,17 +624,27 @@
             <label for="txDateInput" class="block text-xs font-semibold text-slate-600 mb-1">날짜 (시작일)</label>
             <input id="txDateInput" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div>
+          <div id="txCategoryWrapper" class="relative">
             <div class="flex items-center justify-between mb-1">
-              <label for="txCategoryInput" class="block text-xs font-semibold text-slate-600">카테고리</label>
+              <label for="txCategoryComboInput" class="block text-xs font-semibold text-slate-600">카테고리</label>
               <span id="autoClassifiedHint" class="hidden text-[10px] font-semibold text-indigo-600">자동분류됨</span>
             </div>
-            <div class="relative mb-1.5">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input id="txCategorySearchInput" type="text" placeholder="카테고리 검색..." autocomplete="off" class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            <div class="relative">
+              <input id="txCategoryComboInput" type="text" readonly autocomplete="off" placeholder="카테고리 선택..." class="w-full pl-3 pr-8 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer transition" />
+              <button id="txCategoryToggleBtn" type="button" aria-label="카테고리 목록 열기" class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
             </div>
-            <div id="txCategoryQuickPills" class="hidden flex flex-wrap gap-1 mb-1.5"></div>
-            <select id="txCategoryInput" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            <input id="txCategoryInput" type="hidden" />
+            <div id="txCategoryDropdown" class="hidden absolute right-0 top-full mt-1 z-40 w-full min-w-[210px] bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+              <div class="p-2 border-b border-slate-100 bg-slate-50/90">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="txCategoryDropdownSearch" type="text" autocomplete="off" placeholder="카테고리 검색..." class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div id="txCategoryOptionsList" class="max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
           </div>
         </div>
 
@@ -2718,34 +2728,40 @@ grant all on table public.household_sync to anon, authenticated;</pre>
       }
 
       // Modal Helpers
-      function populateCategorySelect(type, selectedCategory, searchQuery) {
-        const select = document.getElementById('txCategoryInput');
-        const pillsEl = document.getElementById('txCategoryQuickPills');
+      function renderCategoryDropdown(type, filterQuery) {
+        const dd = document.getElementById('txCategoryOptionsList');
+        const hiddenInput = document.getElementById('txCategoryInput');
+        if (!dd || !hiddenInput) return;
         const list = state.categories[type] || [];
-        const q = (searchQuery || '').trim().toLowerCase();
+        const q = (filterQuery || '').trim().toLowerCase();
         const filtered = q ? list.filter(c => c.name.toLowerCase().includes(q)) : list;
-        const displayList = filtered.length > 0 ? filtered : list;
-        select.innerHTML = displayList.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
-        if (selectedCategory && displayList.some(c => c.name === selectedCategory)) {
-          select.value = selectedCategory;
-        } else if (displayList.length > 0) {
-          select.value = displayList[0].name;
+        if (filtered.length === 0) {
+          dd.innerHTML = '<div class="px-3 py-2.5 text-xs text-slate-400 text-center">일치하는 카테고리가 없습니다.</div>';
+          return;
         }
-        if (pillsEl) {
-          if (q && filtered.length > 0) {
-            pillsEl.classList.remove('hidden');
-            pillsEl.innerHTML = filtered.slice(0, 8).map(c => {
-              const isAct = select.value === c.name;
-              return `<button type="button" data-cat-pick="${escapeHtml(c.name)}" class="px-2 py-0.5 text-[11px] font-semibold rounded-md border transition ${isAct ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">${escapeHtml(c.name)}</button>`;
-            }).join('');
-          } else if (q && filtered.length === 0) {
-            pillsEl.classList.remove('hidden');
-            pillsEl.innerHTML = '<span class="text-[11px] text-rose-500 font-medium">일치하는 카테고리가 없습니다.</span>';
-          } else {
-            pillsEl.classList.add('hidden');
-            pillsEl.innerHTML = '';
-          }
+        const current = hiddenInput.value;
+        dd.innerHTML = filtered.map(c => {
+          const isAct = c.name === current;
+          return `<button type="button" data-cat-option="${escapeHtml(c.name)}" class="w-full px-3 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 ${isAct ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-700 hover:bg-slate-50 font-medium'} transition">
+            <span class="inline-flex items-center gap-2 truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(c.color || '#6366f1')}"></span><span class="truncate">${escapeHtml(c.name)}</span></span>
+            ${isAct ? '<span class="text-[10px] font-bold text-indigo-600 shrink-0">선택됨</span>' : ''}
+          </button>`;
+        }).join('');
+      }
+
+      function populateCategorySelect(type, selectedCategory) {
+        const hiddenInput = document.getElementById('txCategoryInput');
+        const comboInput = document.getElementById('txCategoryComboInput');
+        const list = state.categories[type] || [];
+        let chosen = '';
+        if (selectedCategory && list.some(c => c.name === selectedCategory)) {
+          chosen = selectedCategory;
+        } else if (list.length > 0) {
+          chosen = list[0].name;
         }
+        if (hiddenInput) hiddenInput.value = chosen;
+        if (comboInput) comboInput.value = chosen;
+        renderCategoryDropdown(type, '');
       }
 
       function populateCardSelect(selectedCard) {
@@ -2796,8 +2812,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           document.getElementById('txRefundCheckbox').checked = false;
           document.getElementById('txSinkingFundSelect').value = '';
         }
-        const catSearchEl = document.getElementById('txCategorySearchInput');
-        if (catSearchEl) catSearchEl.value = '';
+        const ddEl = document.getElementById('txCategoryDropdown');
+        if (ddEl) ddEl.classList.add('hidden');
         populateCategorySelect(type);
         updateModalBudgetPreview();
       }
@@ -2864,8 +2880,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
         const fixedChk = document.getElementById('txFixedCheckbox');
         const refundChk = document.getElementById('txRefundCheckbox');
         document.getElementById('autoClassifiedHint').classList.add('hidden');
-        const catSearchEl = document.getElementById('txCategorySearchInput');
-        if (catSearchEl) catSearchEl.value = '';
+        const ddEl = document.getElementById('txCategoryDropdown');
+        if (ddEl) ddEl.classList.add('hidden');
 
         populateSinkingSelect('');
 
@@ -3674,6 +3690,8 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           const hint = document.getElementById('autoClassifiedHint');
           if (matched && state.categories.expense.some(c => c.name === matched)) {
             document.getElementById('txCategoryInput').value = matched;
+            const comboEl = document.getElementById('txCategoryComboInput');
+            if (comboEl) comboEl.value = matched;
             hint.classList.remove('hidden');
             updateModalBudgetPreview();
           } else {
@@ -3681,30 +3699,64 @@ grant all on table public.household_sync to anon, authenticated;</pre>
           }
         });
 
-        document.getElementById('txCategoryInput').addEventListener('change', () => {
-          state.manualCategoryPicked = true;
-          document.getElementById('autoClassifiedHint').classList.add('hidden');
-          updateModalBudgetPreview();
-        });
+        (function setupCategoryCombobox() {
+          const wrapper = document.getElementById('txCategoryWrapper');
+          const comboInput = document.getElementById('txCategoryComboInput');
+          const hiddenInput = document.getElementById('txCategoryInput');
+          const dd = document.getElementById('txCategoryDropdown');
+          const searchInput = document.getElementById('txCategoryDropdownSearch');
+          const optionsList = document.getElementById('txCategoryOptionsList');
+          const toggleBtn = document.getElementById('txCategoryToggleBtn');
 
-        document.getElementById('txCategorySearchInput').addEventListener('input', (e) => {
-          const q = e.target.value;
-          const prevVal = document.getElementById('txCategoryInput').value;
-          populateCategorySelect(state.formType, prevVal, q);
-          if (q.trim()) state.manualCategoryPicked = true;
-          updateModalBudgetPreview();
-        });
+          function openDropdown() {
+            if (searchInput) searchInput.value = '';
+            renderCategoryDropdown(state.formType, '');
+            dd.classList.remove('hidden');
+            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+            setTimeout(() => { if (searchInput) searchInput.focus(); }, 30);
+          }
 
-        document.getElementById('txCategoryQuickPills').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-cat-pick]');
-          if (!btn) return;
-          const picked = btn.getAttribute('data-cat-pick');
-          document.getElementById('txCategorySearchInput').value = '';
-          populateCategorySelect(state.formType, picked, '');
-          state.manualCategoryPicked = true;
-          document.getElementById('autoClassifiedHint').classList.add('hidden');
-          updateModalBudgetPreview();
-        });
+          function closeDropdown() {
+            dd.classList.add('hidden');
+          }
+
+          comboInput.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (dd.classList.contains('hidden')) openDropdown();
+            else closeDropdown();
+          });
+
+          toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (dd.classList.contains('hidden')) openDropdown();
+            else closeDropdown();
+          });
+
+          if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+              renderCategoryDropdown(state.formType, e.target.value);
+            });
+            searchInput.addEventListener('click', (e) => e.stopPropagation());
+          }
+
+          optionsList.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-cat-option]');
+            if (!btn) return;
+            const picked = btn.getAttribute('data-cat-option');
+            hiddenInput.value = picked;
+            comboInput.value = picked;
+            state.manualCategoryPicked = true;
+            document.getElementById('autoClassifiedHint').classList.add('hidden');
+            closeDropdown();
+            updateModalBudgetPreview();
+          });
+
+          document.addEventListener('click', (e) => {
+            if (!wrapper.contains(e.target) && !dd.classList.contains('hidden')) {
+              closeDropdown();
+            }
+          });
+        })();
         document.getElementById('txDateInput').addEventListener('change', () => { updateModalBudgetPreview(); updateInstallmentSummary(); });
         document.getElementById('txAmountInput').addEventListener('input', () => { updateModalBudgetPreview(); updateInstallmentSummary(); });
         document.getElementById('txRefundCheckbox').addEventListener('change', updateModalBudgetPreview);
